@@ -1,0 +1,23 @@
+# Python caches, made automatically when code runs
+__pycache__/
+*.pyc
+
+# Notebook autosave copies
+.ipynb_checkpoints/
+
+# Results our scripts generate (masks, plots), can be remade any time
+outputs/
+
+# Videos are too big for GitHub (some are 700 MB)
+*.mp4
+*.mov
+*.avi
+
+# Zips of data or submissions
+*.zip
+
+# Editor and system files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

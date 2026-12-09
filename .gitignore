@@ -22,8 +22,6 @@ outputs/
 Thumbs.db
 desktop.ini
 
-# Big data lives on OneDrive (link in data/README.md); only the "where to put it" notes are uploaded
-data/arducam/videos/*
-!data/arducam/videos/WHERE_ARE_THE_VIDEOS.md
-data/stereo/short_stereo/*
-!data/stereo/short_stereo/WHERE_IS_THIS_DATA.md
+# Big data lives on OneDrive (link and instructions in README.md)
+data/arducam/videos/
+data/stereo/short_stereo/

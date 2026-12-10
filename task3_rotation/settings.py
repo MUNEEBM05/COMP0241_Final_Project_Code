@@ -10,9 +10,13 @@ VIDEOS = REPO / "data" / "arducam" / "videos"
 ROTATION_VIDEO = VIDEOS / "rotation_25min" / "video_20261209_133305.mp4"
 ROTATION_TIMES = VIDEOS / "rotation_25min" / "video_20261209_133305_times.csv"
 
-# Synced pair for 3f: the original folder and the folder for the cropped copies
-SYNC_ORIGINAL = VIDEOS / "synced_bottom_side(NOT_CROPPED)"
-SYNC_CROPPED = VIDEOS / "synced_bottom_side(CROPPED)"
+# First synced pair (4 Dec, kept as a backup): the original folder and the folder for the cropped copies
+OLD_SYNC = VIDEOS / "Synced_videos" / "OLD(OUDATED)"
+SYNC_ORIGINAL = OLD_SYNC / "synced_bottom_side(NOT_CROPPED)"
+SYNC_CROPPED = OLD_SYNC / "synced_bottom_side(CROPPED)"
+
+# New synced pair (11 Dec): both 25-min recordings and their times CSVs, synced later from the CSV clock column
+NEW_SYNC = VIDEOS / "Synced_videos" / "NEW"
 
 # Times in seconds of each original video, shared window 14:48:03 to 14:56:08 (485 s), skip = phone in view
 BOTTOM = {

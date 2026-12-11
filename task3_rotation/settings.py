@@ -18,6 +18,14 @@ SYNC_CROPPED = OLD_SYNC / "synced_bottom_side(CROPPED)"
 # New synced pair (11 Dec): both 25-min recordings and their times CSVs, synced later from the CSV clock column
 NEW_SYNC = VIDEOS / "Synced_videos" / "NEW"
 
+# Bottom: Jamie, ground floor looking straight up, 10:59:00.511 to 11:24:00.443 (44,952 frames, about 30 fps)
+NEW_BOTTOM_VIDEO = NEW_SYNC / "3f_bottom_ground_floor_25min.mp4"
+NEW_BOTTOM_TIMES = NEW_SYNC / "3f_bottom_ground_floor_25min_times.csv"
+
+# Side: Muneeb, 6th-floor balcony, 10:58:59.618 to 11:23:59.547 (43,222 frames, the mp4 header fps is wrong)
+NEW_SIDE_VIDEO = NEW_SYNC / "3f_side_6th_floor_25min.mp4"
+NEW_SIDE_TIMES = NEW_SYNC / "3f_side_6th_floor_25min_times.csv"
+
 # Times in seconds of each original video, shared window 14:48:03 to 14:56:08 (485 s), skip = phone in view
 BOTTOM = {
     "file": SYNC_ORIGINAL / "Video from bottom.mp4",
@@ -38,5 +46,6 @@ SIDE = {
 # Quick self-check: run this file and every line should start with True
 if __name__ == "__main__":
 
-    for path in (ROTATION_VIDEO, ROTATION_TIMES, BOTTOM["file"], SIDE["file"]):
+    for path in (ROTATION_VIDEO, ROTATION_TIMES, BOTTOM["file"], SIDE["file"],
+                 NEW_BOTTOM_VIDEO, NEW_BOTTOM_TIMES, NEW_SIDE_VIDEO, NEW_SIDE_TIMES):
         print(path.exists(), path)

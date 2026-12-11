@@ -49,25 +49,6 @@ def draw_rows(img, step=40, colour=(0, 255, 0)):
         cv2.line(out, (0, y), (out.shape[1], y), colour, 1)
     return out
 
-
-# --------------------------------------------------------------------------------------------- step 0
-def load_calibration(path):
-    """Load the stereo calibration and print what it says about the rig."""
-    d = np.load(path)
-    calib = {k: d[k] for k in d.files}
-    calib["image_size"] = tuple(int(v) for v in calib["image_size"])
-    calib["baseline"] = float(np.linalg.norm(calib["T"]))   # mm, distance between the two camera centres
-    calib["f"] = float(calib["P1"][0, 0])                      # px, focal length after rectification
-    report = calibration_report(calib, path)
-    print(report)
-    os.makedirs(OUT_DIR, exist_ok=True)
-    txt = os.path.join(OUT_DIR, "0_calibration.txt")
-    with open(txt, "w", encoding="utf-8") as fh:
-        fh.write(report + "\n")
-    print(f"  saved {txt}")
-    return calib
-
-
 # what each key in the .npz means, in the order it is printed
 CALIB_NOTES = {
     "K1": "left camera matrix (intrinsics): [[fx, 0, cx], [0, fy, cy], [0, 0, 1]], px",
@@ -91,6 +72,25 @@ CALIB_NOTES = {
     "camera_right": "camera index used as the right camera when capturing",
     "board": "calibration target used",
 }
+# --------------------------------------------------------------------------------------------- step 0
+def load_calibration(path):
+    """Load the stereo calibration and print what it says about the rig."""
+    d = np.load(path)
+    calib = {k: d[k] for k in d.files}
+    calib["image_size"] = tuple(int(v) for v in calib["image_size"])
+    calib["baseline"] = float(np.linalg.norm(calib["T"]))   # mm, distance between the two camera centres
+    calib["f"] = float(calib["P1"][0, 0])                      # px, focal length after rectification
+    report = calibration_report(calib, path)
+    print(report)
+    os.makedirs(OUT_DIR, exist_ok=True)
+    txt = os.path.join(OUT_DIR, "0_calibration.txt")
+    with open(txt, "w", encoding="utf-8") as fh:
+        fh.write(report + "\n")
+    print(f"  saved {txt}")
+    return calib
+
+
+
 
 
 def calibration_report(calib, path):
@@ -267,10 +267,11 @@ def disparity_to_depth(disp, calib, rect_l, point=None):
 
 
 # --------------------------------------------------------------------------------------------- step 6
-def row_intensity_gui(rect_l, rect_r, start_row=None):
+def row_intensity_gui(rect_l, rect_r, calib, start_row=None):
     """Step 6 - interactive. Both rectified images with pixel axes; type a row (or click on either image) to plot
     the grayscale intensity along that row in each image. After rectification the two profiles should look alike,
-    the right one shifted LEFT by the disparity."""
+    the right one shifted LEFT by the disparity. Click the same feature in both plots: d = x_left - x_right,
+    and the depth Z = f * B / d is worked out below the plots with the calibration's f and B."""
     from matplotlib.widgets import TextBox
     plt.switch_backend("TkAgg")
 
@@ -280,7 +281,7 @@ def row_intensity_gui(rect_l, rect_r, start_row=None):
     row = h // 2 if start_row is None else int(np.clip(start_row, 0, h - 1))
 
     fig = plt.figure(figsize=(15, 9))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.3, 1], hspace=0.3, bottom=0.12)
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.3, 1], hspace=0.3, bottom=0.2)
     ax_l, ax_r = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
     ax_pl = fig.add_subplot(gs[1, 0])
     ax_pr = fig.add_subplot(gs[1, 1], sharex=ax_pl, sharey=ax_pl)
@@ -299,14 +300,60 @@ def row_intensity_gui(rect_l, rect_r, start_row=None):
         a.set_xlabel("x (px)"); a.set_ylabel("grayscale intensity")
         a.grid(alpha=0.3)
 
-    box = TextBox(fig.add_axes([0.42, 0.02, 0.12, 0.04]), f"row (0-{h - 1}): ", initial=str(row))
+    box = TextBox(fig.add_axes([0.12, 0.03, 0.08, 0.04]), f"row (0-{h - 1}): ", initial=str(row))
+
+    # one cursor per intensity plot: a vertical line, a dot on the curve, a readout, and a cross on its image
+    cursors = {}
+    for plot_ax, img_ax, gray, colour in ((ax_pl, ax_l, gl, "tab:blue"), (ax_pr, ax_r, gr, "tab:red")):
+        cursors[plot_ax] = dict(
+            gray=gray, x=None,
+            vline=plot_ax.axvline(0, color="k", lw=0.8, ls="--", visible=False),
+            dot=plot_ax.plot([], [], "o", color=colour, mec="k", ms=6)[0],
+            text=plot_ax.text(0.01, 0.97, "", transform=plot_ax.transAxes, va="top", fontsize=10,
+                              bbox=dict(boxstyle="round", fc="white", ec="0.6")),
+            mark=img_ax.plot([], [], "+", color="cyan", ms=14, mew=2)[0])
+    state = {"row": row}
+
+    # Z = f * B / d, from the two cursors' x coordinates
+    f, B = calib["f"], calib["baseline"]
+    depth_text = fig.text(0.27, 0.02, "", fontsize=11, family="monospace", va="bottom",
+                          bbox=dict(boxstyle="round", fc="#fff8e0", ec="0.6"))
+
+    def update_depth():
+        xl, xr = cursors[ax_pl]["x"], cursors[ax_pr]["x"]
+        head = f"f = P1[0,0] = {f:.2f} px     B = |T| = {B:.2f} mm"
+        if xl is None or xr is None:
+            depth_text.set_text(head + "\nclick the same feature in the LEFT and the RIGHT plot to get d and Z")
+            return
+        d = xl - xr
+        if d <= 0:
+            depth_text.set_text(head + f"\nd = x_left - x_right = {xl} - {xr} = {d} px  "
+                                "-> must be > 0 (the right x should be smaller)")
+            return
+        Z = f * B / d
+        depth_text.set_text(head + f"\nd = x_left - x_right = {xl} - {xr} = {d} px\n"
+                            f"Z = f*B/d = {f:.2f} x {B:.2f} / {d} = {Z:.0f} mm = {Z / 1000:.2f} m")
+
+    def draw_cursor(c):
+        if c["x"] is None:
+            return
+        x, r = c["x"], state["row"]
+        v = int(c["gray"][r, x])
+        c["vline"].set_xdata([x, x]); c["vline"].set_visible(True)
+        c["dot"].set_data([x], [v])
+        c["mark"].set_data([x], [r])
+        c["text"].set_text(f"x = {x} px\nintensity = {v}")
 
     def set_row(r):
         r = int(np.clip(r, 0, h - 1))
+        state["row"] = r
         for ln in lines:
             ln.set_ydata([r, r])
         prof_l.set_ydata(gl[r]); prof_r.set_ydata(gr[r])
         ax_pl.set_title(f"left, row {r}"); ax_pr.set_title(f"right, row {r}")
+        for c in cursors.values():
+            draw_cursor(c)   # same x, new row: update the value
+        update_depth()
         if box.text != str(r):
             box.set_val(str(r))   # keeps the box in step with clicks (calls submit again, harmlessly)
         fig.canvas.draw_idle()
@@ -318,12 +365,21 @@ def row_intensity_gui(rect_l, rect_r, start_row=None):
             pass
 
     def on_click(event):
-        if event.inaxes in (ax_l, ax_r) and event.ydata is not None and fig.canvas.toolbar.mode == "":
+        if event.xdata is None or event.ydata is None or fig.canvas.toolbar.mode != "":
+            return
+        if event.inaxes in (ax_l, ax_r):
             set_row(round(event.ydata))
+        elif event.inaxes in cursors:
+            c = cursors[event.inaxes]
+            c["x"] = int(np.clip(round(event.xdata), 0, w - 1))
+            draw_cursor(c)
+            update_depth()
+            fig.canvas.draw_idle()
 
     box.on_submit(on_submit)
     fig.canvas.mpl_connect("button_press_event", on_click)
-    fig.suptitle("Step 6 - intensity along one row (type a row and press Enter, or click an image)")
+    fig.suptitle("Step 6 - intensity along one row (type a row and press Enter, or click an image; "
+                 "click a plot for a cursor)")
     set_row(row)
     fig._keep = box   # keep the widget alive while the window is open
     plt.show()
@@ -358,7 +414,7 @@ def main(argv):
     print("Step 5: depth");       disparity_to_depth(disp, calib, rect_l, (x, y))
     if "nogui" not in [a.lower() for a in argv]:
         print("Step 6: row intensity GUI (close the window to finish)")
-        row_intensity_gui(rect_l, rect_r, y)
+        row_intensity_gui(rect_l, rect_r, calib, y)
 
 
 if __name__ == "__main__":

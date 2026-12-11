@@ -11,7 +11,10 @@ Steps (each a function, each saves a figure into ./stereo_steps/):
     4. disparity   - do that for every pixel (OpenCV SGBM)                     -> 4_disparity.png
     5. depth       - Z = f * B / d                                             -> 5_depth.png
     6. GUI         - both rectified images with pixel axes; pick a row (type it or click) to plot the
-                     grayscale intensity along it in each image. Add "nogui" to skip.
+                     grayscale intensity along it in each image.
+    7. GUI         - click two pixels A, B in the left image: each becomes a 3-D point
+                     (Z = f*B/d, X = (x-cx)*Z/f, Y = (y-cy)*Z/f) and |AB| is shown in mm.
+                     Add "nogui" to skip steps 6 and 7.
 
 The calibration .npz is the one written by stereo_calibration.py (keys K1 D1 K2 D2 R T R1 R2 P1 P2 Q image_size).
 If none is given, the one in the folder above the left image's folder is used.
@@ -300,7 +303,9 @@ def row_intensity_gui(rect_l, rect_r, calib, start_row=None):
         a.set_xlabel("x (px)"); a.set_ylabel("grayscale intensity")
         a.grid(alpha=0.3)
 
-    box = TextBox(fig.add_axes([0.12, 0.03, 0.08, 0.04]), f"row (0-{h - 1}): ", initial=str(row))
+    box = TextBox(fig.add_axes([0.12, 0.13, 0.08, 0.04]), f"row (0-{h - 1}): ", initial=str(row))
+    box_xl = TextBox(fig.add_axes([0.12, 0.08, 0.08, 0.04]), f"x left (0-{w - 1}): ", initial="")
+    box_xr = TextBox(fig.add_axes([0.12, 0.03, 0.08, 0.04]), f"x right (0-{w - 1}): ", initial="")
 
     # one cursor per intensity plot: a vertical line, a dot on the curve, a readout, and a cross on its image
     cursors = {}
@@ -364,24 +369,137 @@ def row_intensity_gui(rect_l, rect_r, calib, start_row=None):
         except ValueError:
             pass
 
+    x_boxes = {ax_pl: box_xl, ax_pr: box_xr}
+
+    def set_cursor(plot_ax, x):
+        c = cursors[plot_ax]
+        c["x"] = int(np.clip(round(x), 0, w - 1))
+        draw_cursor(c)
+        update_depth()
+        if x_boxes[plot_ax].text != str(c["x"]):
+            x_boxes[plot_ax].set_val(str(c["x"]))   # keeps the box in step with clicks
+        fig.canvas.draw_idle()
+
+    def on_submit_x(plot_ax):
+        def handler(text):
+            try:
+                set_cursor(plot_ax, float(text))
+            except ValueError:
+                pass
+        return handler
+
     def on_click(event):
-        if event.xdata is None or event.ydata is None or fig.canvas.toolbar.mode != "":
+        if event.xdata is None or event.ydata is None or getattr(fig.canvas.toolbar, "mode", "") != "":
             return
         if event.inaxes in (ax_l, ax_r):
             set_row(round(event.ydata))
         elif event.inaxes in cursors:
-            c = cursors[event.inaxes]
-            c["x"] = int(np.clip(round(event.xdata), 0, w - 1))
-            draw_cursor(c)
-            update_depth()
-            fig.canvas.draw_idle()
+            set_cursor(event.inaxes, event.xdata)
 
     box.on_submit(on_submit)
+    box_xl.on_submit(on_submit_x(ax_pl))
+    box_xr.on_submit(on_submit_x(ax_pr))
     fig.canvas.mpl_connect("button_press_event", on_click)
     fig.suptitle("Step 6 - intensity along one row (type a row and press Enter, or click an image; "
-                 "click a plot for a cursor)")
+                 "type an x or click a plot for a cursor)")
     set_row(row)
-    fig._keep = box   # keep the widget alive while the window is open
+    fig._keep = (box, box_xl, box_xr)   # keep the widgets alive while the window is open
+    plt.show()
+
+
+# --------------------------------------------------------------------------------------------- step 7
+def point_distance_gui(rect_l, disp, calib, win=7):
+    """Step 7 - interactive. Click two pixels A and B on the rectified left image (or the disparity map). Each is
+    turned into a 3-D point in the left camera's rectified frame (mm) by back-projecting through the pinhole:
+        d = median SGBM disparity in a win x win window around the pixel (ignores unmatched pixels)
+        Z = f * B / d,   X = (x - cx) * Z / f,   Y = (y - cy) * Z / f
+    (the same result as cv2.reprojectImageTo3D with Q), and the straight-line distance |A - B| is shown.
+    A third click starts a new pair; right-click clears."""
+    plt.switch_backend("TkAgg")
+    f, B = calib["f"], calib["baseline"]
+    cx, cy = float(calib["P1"][0, 2]), float(calib["P1"][1, 2])
+    h, w = disp.shape
+    r = win // 2
+
+    def point_3d(x, y):
+        patch = disp[max(y - r, 0):y + r + 1, max(x - r, 0):x + r + 1]
+        good = patch[patch > 0]
+        if good.size == 0:
+            return None, None
+        d = float(np.median(good))
+        Z = f * B / d
+        return d, np.array([(x - cx) * Z / f, (y - cy) * Z / f, Z])
+
+    fig = plt.figure(figsize=(15, 8))
+    gs = fig.add_gridspec(1, 2, bottom=0.25)
+    ax_img = fig.add_subplot(gs[0, 0])
+    ax_d = fig.add_subplot(gs[0, 1], sharex=ax_img, sharey=ax_img)
+    ax_img.imshow(rgb(rect_l)); ax_img.set_title("rectified left: click two points")
+    im = ax_d.imshow(np.where(disp > 0, disp, np.nan), cmap="turbo")
+    fig.colorbar(im, ax=ax_d, fraction=0.03, label="disparity (px)")
+    ax_d.set_title("disparity (blank = no match)")
+    for a in (ax_img, ax_d):
+        a.set_xlabel("x (px)"); a.set_ylabel("y (px)")
+
+    # per axis: the A-B line, the two dots and their labels
+    marks = {}
+    for a in (ax_img, ax_d):
+        marks[a] = dict(line=a.plot([], [], "-", color="white", lw=1.5)[0],
+                        dots=a.plot([], [], "o", color="magenta", mec="k", ms=7)[0],
+                        labels=[a.text(0, 0, n, color="magenta", fontsize=12, fontweight="bold", visible=False,
+                                       bbox=dict(boxstyle="round", fc="white", ec="none", alpha=0.7))
+                                for n in "AB"])
+    info = fig.text(0.04, 0.02, "", fontsize=10, family="monospace", va="bottom",
+                    bbox=dict(boxstyle="round", fc="#fff8e0", ec="0.6"))
+    pts = []
+
+    def redraw():
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        for m in marks.values():
+            m["line"].set_data(xs, ys)
+            m["dots"].set_data(xs, ys)
+            for i, lab in enumerate(m["labels"]):
+                lab.set_visible(i < len(pts))
+                if i < len(pts):
+                    lab.set_position((xs[i] + 10, ys[i] - 10))
+
+        lines = [f"f = P1[0,0] = {f:.2f} px   B = |T| = {B:.2f} mm   (cx, cy) = ({cx:.1f}, {cy:.1f}) px   "
+                 f"window {win}x{win}"]
+        P = []
+        for name, (x, y) in zip("AB", pts):
+            d, X = point_3d(x, y)
+            P.append(X)
+            if X is None:
+                lines.append(f"{name}: ({x}, {y}) px  ->  no disparity within {win}x{win} - pick a textured point")
+            else:
+                lines.append(f"{name}: ({x}, {y}) px  d = {d:6.2f} px  ->  "
+                             f"X = {X[0]:8.1f}  Y = {X[1]:8.1f}  Z = {X[2]:8.1f} mm")
+        if len(pts) < 2:
+            lines.append("click point " + "AB"[len(pts)] + " (right-click clears)")
+        elif P[0] is not None and P[1] is not None:
+            dX, dY, dZ = P[1] - P[0]
+            dist = float(np.linalg.norm(P[1] - P[0]))
+            px = float(np.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]))
+            lines.append(f"|AB| = sqrt({dX:.1f}^2 + {dY:.1f}^2 + {dZ:.1f}^2) = {dist:.1f} mm = {dist / 1000:.3f} m"
+                         f"   (image distance {px:.1f} px)")
+            print(f"  A {pts[0]} -> B {pts[1]}: {dist:.1f} mm")
+        info.set_text("\n".join(lines))
+        fig.canvas.draw_idle()
+
+    def on_click(event):
+        if event.inaxes not in marks or event.xdata is None or getattr(fig.canvas.toolbar, "mode", "") != "":
+            return
+        if event.button == 3:
+            pts.clear()
+        else:
+            if len(pts) == 2:
+                pts.clear()
+            pts.append((int(np.clip(round(event.xdata), 0, w - 1)), int(np.clip(round(event.ydata), 0, h - 1))))
+        redraw()
+
+    fig.canvas.mpl_connect("button_press_event", on_click)
+    fig.suptitle("Step 7 - 3-D distance between two pixels of the left image")
+    redraw()
     plt.show()
 
 
@@ -415,6 +533,8 @@ def main(argv):
     if "nogui" not in [a.lower() for a in argv]:
         print("Step 6: row intensity GUI (close the window to finish)")
         row_intensity_gui(rect_l, rect_r, calib, y)
+        print("Step 7: 3-D distance GUI (close the window to finish)")
+        point_distance_gui(rect_l, disp, calib)
 
 
 if __name__ == "__main__":

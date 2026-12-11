@@ -1,0 +1,14 @@
+Oscillation periods: time between successive local maxima (at most one per 15 s)
+107 samples, dt = 0.939 s
+
+x: 2 maxima, 1 periods
+   mean 47.877 s, std 0.000 s, min 47.877 s, max 47.877 s
+   cycle   start_s     end_s  period_s   peak_px
+       1    23.446    71.323    47.877     495.8
+
+y: 4 maxima, 3 periods
+   mean 24.612 s, std 1.495 s, min 22.787 s, max 26.450 s
+   cycle   start_s     end_s  period_s   peak_px
+       1    17.895    44.345    26.450     364.3
+       2    44.345    67.132    22.787     363.9
+       3    67.132    91.731    24.599     363.5

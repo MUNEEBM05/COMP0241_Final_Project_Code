@@ -11,6 +11,7 @@ from mask_utils_ja import snip_video, save_snip
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.signal import find_peaks
 
 
 def ellipse_centre(mask):
@@ -105,6 +106,60 @@ def plot_trace(trace):
     plt.show()
 
 
+def local_maxima(t, v, min_sep=15.0, prom_frac=0.5):
+    """Times and values of the local maxima of v, at most one in any min_sep-second window.
+
+    Candidates are local maxima that stand out from their surroundings by at least
+    prom_frac * amplitude (amplitude = half the 5th-95th percentile range), so noise bumps
+    near the bottom of a swing don't count. They are taken highest first, and a candidate
+    is dropped if a higher one already kept lies within min_sep seconds of it, so within
+    any min_sep window only the biggest peak survives. Each peak time is refined with a
+    parabola through the peak sample and its neighbours. NaN samples are skipped."""
+    ok = ~np.isnan(v)
+    t, v = t[ok], v[ok]
+    amp = (np.percentile(v, 95) - np.percentile(v, 5)) / 2
+    cand, _ = find_peaks(v, prominence=prom_frac * amp)
+    kept = []
+    for i in cand[np.argsort(v[cand])[::-1]]:   # highest first
+        if all(abs(t[i] - t[j]) >= min_sep for j in kept):
+            kept.append(i)
+    kept = np.sort(np.array(kept, dtype=int))
+
+    times, peaks = [], []
+    for i in kept:
+        ti, vi = t[i], v[i]
+        a, b, c = v[i - 1], v[i], v[i + 1]      # find_peaks never returns the first/last sample
+        denom = a - 2 * b + c
+        if denom < 0:                            # vertex of the parabola through the 3 samples
+            off = 0.5 * (a - c) / denom          # in samples, within +/-0.5
+            ti = t[i] + off * (t[i + 1] - t[i - 1]) / 2
+            vi = b - 0.25 * (a - c) * off
+        times.append(ti); peaks.append(vi)
+    return np.array(times), np.array(peaks)
+
+
+def report_periods(trace, out_path, min_sep=15.0):
+    """Write the time between successive local maxima, for x and for y, to a text file (and print it)."""
+    t, xs, ys = trace.T
+    lines = [f"Oscillation periods: time between successive local maxima (at most one per {min_sep:g} s)",
+             f"{len(t)} samples, dt = {np.median(np.diff(t)):.3f} s", ""]
+    for name, v in (("x", xs), ("y", ys)):
+        times, peaks = local_maxima(t, v, min_sep)
+        periods = np.diff(times)
+        lines.append(f"{name}: {len(times)} maxima, {len(periods)} periods")
+        if len(periods):
+            lines.append(f"   mean {periods.mean():.3f} s, std {periods.std():.3f} s, "
+                         f"min {periods.min():.3f} s, max {periods.max():.3f} s")
+        lines.append(f"   {'cycle':>5} {'start_s':>9} {'end_s':>9} {'period_s':>9} {'peak_px':>9}")
+        for k, p in enumerate(periods, 1):
+            lines.append(f"   {k:5d} {times[k - 1]:9.3f} {times[k]:9.3f} {p:9.3f} {peaks[k]:9.1f}")
+        lines.append("")
+    text = "\n".join(lines)
+    print(text)
+    Path(out_path).write_text(text, encoding="utf-8")
+    print(f"saved {out_path}")
+
+
 def main():
     #save_snip()
 
@@ -112,8 +167,10 @@ def main():
     #vid_path = here / "../../comp0241_data/vids_1202_processed/Video from side_0_100.mp4"
     #vid_path = here / "../../comp0241_data/vids_1202/Video from side.mp4"
     vid_path = here / "../../comp0241_data/vids_1202_processed/Video from bottom_100_500.mp4"
+    #vid_path = here / "../../comp0241_data/vids_1202_processed/vid_gf_20261211.mp4"
 
     trace = track_centroid(vid_path, centroid_fn=get_centroid_from_mass,frames_per_track=30)
+    report_periods(trace, here / f"swing_periods_{vid_path.stem}.txt")
     plot_trace(trace)
 
     # or: centroid_fn=ellipse_centre / get_centroid_from_coords

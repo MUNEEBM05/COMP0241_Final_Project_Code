@@ -1,0 +1,4 @@
+Easy    n= 85  mean IoU=0.969
+Hard    n=155  mean IoU=0.928
+Medium  n=115  mean IoU=0.956
+ALL     n=355  mean IoU=0.947

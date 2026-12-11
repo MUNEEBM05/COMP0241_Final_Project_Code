@@ -25,3 +25,10 @@ desktop.ini
 # Big data lives on OneDrive (link and instructions in README.md)
 data/arducam/videos/
 data/stereo/short_stereo/
+Task 1/ao_rf.joblib
+
+# Just images and masks for Helios segmentation, which are too big for GitHub
+Helios_Segmentation/masks_ja/
+Helios_Segmentation/subset_ja/
+Sandbox_ja/helios_pairs/
+Sandbox_ja/stereo_steps/

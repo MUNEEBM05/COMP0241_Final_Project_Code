@@ -1,0 +1,6 @@
+Turn,"Side, feature 1: middle crack (s)","Side, feature 2: top crack (s)","Side, feature 3: bottom crack (s)",Side mean (s),Spread between side features (s),"Bottom, rim streak (s)",Side mean minus bottom (s)
+Turn 1,463.65,462.20,462.27,462.71,1.45,461.66,1.05
+Turn 2,432.68,430.22,430.16,431.02,2.52,432.21,-1.19
+Turn 3,448.43,449.05,450.59,449.36,2.16,449.04,0.32
+Mean over turns,448.25,447.16,447.67,447.69,2.04,447.64,0.06
+Standard deviation over turns,15.49,16.07,16.25,15.91,0.54,14.78,1.14

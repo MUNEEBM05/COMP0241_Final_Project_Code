@@ -5,7 +5,7 @@ Run from the repo root:
     python capture_methods/take_photo.py 2 -11          # fixed exposure (as for the Sun recordings)
 
 1. A folder window opens first (starts in data/arducam/photos): pick or make the folder to save in.
-2. The live preview opens: SPACE saves a photo (photo_<date>_<time>.jpg), q quits.
+2. The live preview opens: SPACE saves a photo (photo_<date>_<time>_<ms>.jpg), as many as you like, q quits.
 """
 import os
 import sys
@@ -46,7 +46,8 @@ while True:
     cv2.imshow('Photo (SPACE save, q quit)', cv2.resize(frame, (960, 600)))
     key = cv2.waitKey(1) & 0xFF
     if key == ord(' '):
-        path = out_dir / datetime.now().strftime('photo_%Y%m%d_%H%M%S.jpg')
+        # Milliseconds in the name, so two quick presses never overwrite each other
+        path = out_dir / (datetime.now().strftime('photo_%Y%m%d_%H%M%S_%f')[:-3] + '.jpg')
         cv2.imwrite(str(path), frame)
         saved += 1
         print(f"Saved {path.name} ({saved} so far)")

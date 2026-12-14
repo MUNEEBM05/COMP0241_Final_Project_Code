@@ -77,8 +77,8 @@ outside_data/                      other groups, on OneDrive only
 
 | Folder | Taken | Size | Length | Notes |
 |---|---|---|---|---|
-| `rotation_25min` | 9 Dec, 13:38:42 to 14:03:42 | 1280x800 | 25:00, 41,817 frames | Camera on the ground floor looking up at the Sun at an angle (not straight below), exposure -11, nobody touched it. A phone clock is in view for the first few seconds. For Task 3 (spin period) and 2b. **Use `video_20261209_133305_times.csv` for timing:** it holds the exact time of every frame. The mp4 header says 30.15 fps, but the real average is 27.9 fps. |
-| `Synced_videos/NEW` | 11 Dec, 10:59:00 to 11:23:59 | 1280x800 | 25:00 each | **The 3f pair.** `3f_bottom_ground_floor_25min.mp4` (Jamie, ground floor, straight up, 44,952 frames, about 30 fps) and `3f_side_6th_floor_25min.mp4` (Muneeb, 6th-floor balcony, 43,222 frames), each with its `_times.csv`. Laptop clocks synced to internet time and recording started together: shared window 10:59:00.5 to 11:23:59.5 (1499 s, about 3 turns). Use the CSVs for time, not the mp4 headers. The Sun touches the left edge of the side view. |
+| `rotation_25min` | 9 Dec, 13:38:42 to 14:03:42 | 1280x800 | 25:00, 41,817 frames | Camera on the ground floor looking up at the Sun at an angle (not straight below), exposure -11, nobody touched it. A phone clock is in view for the first few seconds. For the 3b check between days, and 2b. Files `solo_ground_angled_25min.mp4` + `_times.csv` (recorded on its own, not synced). **Use the `_times.csv` for timing:** it holds the exact time of every frame. The mp4 header says 30.15 fps, but the real average is 27.9 fps. |
+| `Synced_videos/NEW` | 11 Dec, 10:59:00 to 11:23:59 | 1280x800 | 25:00 each | **The synced pair, for 3b, 3c, 3d and 3f.** `synced_bottom_ground_floor_25min.mp4` (Jamie, ground floor, straight up, 44,952 frames, about 30 fps) and `synced_side_6th_floor_25min.mp4` (Muneeb, 6th-floor balcony, 43,222 frames), each with its `_times.csv`. Laptop clocks synced to internet time and recording started together: shared window 10:59:00.5 to 11:23:59.5 (1499 s, about 3 turns). Use the CSVs for time, not the mp4 headers. The Sun touches the left edge of the side view. |
 | `Synced_videos/OLD(OUDATED)` | 30 Nov | 1280x720 | 575 s and 528 s | The older pair, kept as a backup. `synced_bottom_side(NOT_CROPPED)`: `Video from bottom.mp4` starts at 14:46:33 and `Video from side.mp4` at 14:47:23 (read from the filmed phone clocks), shared window 14:48:03 to 14:56:08 (485 s, only one turn). `synced_bottom_side(CROPPED)`: both cut to that window. |
 | `ground_static_5min` | 30 Nov, 14:18 | 1280x720 | 325 s | Ground floor, straight up, still. For 2a and 2b. |
 | `balcony_static_4min` | 30 Nov, 12:23 | 1280x720 | 235 s | 5th-floor balcony, Sun fully in view, still. For 2a and 2b. |
@@ -158,7 +158,7 @@ so there are no placeholder files in them. Make them by downloading from OneDriv
 2. Download `outside_data/` from OneDrive and put it at `outside_data/` in the repo
    (next to `data/`).
 3. Check one path, for example
-   `data/arducam/videos/rotation_25min/video_20261209_133305.mp4`.
+   `data/arducam/videos/rotation_25min/solo_ground_angled_25min.mp4`.
 
 `.gitignore` skips both folders, so they never get pushed to GitHub by accident.
 Do not rename anything inside `data/` or `outside_data/`, because code paths depend

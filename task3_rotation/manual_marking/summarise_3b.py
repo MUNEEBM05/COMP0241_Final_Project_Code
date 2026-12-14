@@ -1,15 +1,18 @@
 # 3b: put every manually measured period into ONE table, with the averages, for the report
 #
 # Run from the repo root:
-#     python task3_rotation/summarise_3b.py
-# Reads  task3_rotation/results/3b_marks_*.csv   (written by manual_period.py)
-# Writes task3_rotation/results/3b_summary.csv   (open it in Excel, or copy it into the Overleaf table)
+#     python task3_rotation/manual_marking/summarise_3b.py
+# Reads  task3_rotation/results/3b/3b_marks_*.csv   (written by manual_period.py)
+# Writes task3_rotation/results/3b/3b_summary.csv   (open it in Excel, or copy it into the Overleaf table)
 import csv
 import statistics
+import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # task3_rotation/, where settings.py lives
 from settings import REPO
 
-RESULTS = REPO / "task3_rotation" / "results"
+RESULTS = REPO / "task3_rotation" / "results" / "3b"
 
 # Which marks file is which column, with a plain name for the report
 COLUMNS = [

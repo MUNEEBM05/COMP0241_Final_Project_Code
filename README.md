@@ -9,7 +9,7 @@ Group: Jamie, Sam and Muneeb.
 2. Use your COMP0241 lab environment (it already has everything). If you do not have one, make it once:
    `conda create -n comp0241 python=3.9`, then `conda activate comp0241` and `pip install -r requirements.txt`.
    In VS Code, pick that environment in the bottom-right Python version button.
-   Run every script from the repo root, e.g. `python task3_rotation/manual_period.py feature1`.
+   Run every script from the repo root, e.g. `python task3_rotation/manual_marking/manual_period.py synced_side feature1`.
 3. Download the videos and `outside_data/` from OneDrive and put them in
    the repo as described in [Big data on OneDrive](#big-data-on-onedrive).
    Everything else (photos, long-stereo pairs, calibration, our LiDAR) comes with the clone.

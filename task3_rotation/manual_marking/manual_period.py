@@ -1,16 +1,18 @@
 # 3b: step through a 25-min video with each frame's REAL time from the CSV, and mark when a feature comes back
 #
 # Run from the repo root:
-#     python task3_rotation/manual_period.py synced_side feature1    # 11 Dec synced side view (main 3b result)
-#     python task3_rotation/manual_period.py synced_bottom feature1  # 11 Dec synced bottom view (same turns, other laptop)
-#     python task3_rotation/manual_period.py solo_ground feature1    # 9 Dec solo video (between-days check)
-# Marks are saved to task3_rotation/results/3b_marks_<video>_<name>.csv
+#     python task3_rotation/manual_marking/manual_period.py synced_side feature1    # 11 Dec synced side view (main 3b result)
+#     python task3_rotation/manual_marking/manual_period.py synced_bottom feature1  # 11 Dec synced bottom view (same turns, other laptop)
+#     python task3_rotation/manual_marking/manual_period.py solo_ground feature1    # 9 Dec solo video (between-days check)
+# Marks are saved to task3_rotation/results/3b/3b_marks_<video>_<name>.csv
 import csv
 import sys
 from bisect import bisect_left
+from pathlib import Path
 
 import cv2
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # task3_rotation/, where settings.py lives
 from settings import (REPO, SOLO_TIMES, SOLO_VIDEO, SYNCED_BOTTOM_TIMES, SYNCED_BOTTOM_VIDEO, SYNCED_SIDE_TIMES,
                       SYNCED_SIDE_VIDEO)
 
@@ -18,7 +20,7 @@ from settings import (REPO, SOLO_TIMES, SOLO_VIDEO, SYNCED_BOTTOM_TIMES, SYNCED_
 VIDEOS = {"synced_side": (SYNCED_SIDE_VIDEO, SYNCED_SIDE_TIMES), "solo_ground": (SOLO_VIDEO, SOLO_TIMES),
           "synced_bottom": (SYNCED_BOTTOM_VIDEO, SYNCED_BOTTOM_TIMES)}
 if len(sys.argv) != 3 or sys.argv[1] not in VIDEOS:
-    sys.exit("Use: python task3_rotation/manual_period.py <synced_side|synced_bottom|solo_ground> <feature name>")
+    sys.exit("Use: python task3_rotation/manual_marking/manual_period.py <synced_side|synced_bottom|solo_ground> <feature name>")
 video_name, feature = sys.argv[1], sys.argv[2]
 video_path, times_path = VIDEOS[video_name]
 
@@ -34,7 +36,7 @@ last = min(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), len(times)) - 1
 print("video:", video_path.name, " frames:", int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), " CSV rows:", len(times))
 
 # Marks are saved here (small, so it is committed as evidence for the report)
-out_file = REPO / "task3_rotation" / "results" / f"3b_marks_{video_name}_{feature}.csv"
+out_file = REPO / "task3_rotation" / "results" / "3b" / f"3b_marks_{video_name}_{feature}.csv"
 out_file.parent.mkdir(exist_ok=True)
 
 # Vertical reference line in full-size pixels: click on the Sun to move it

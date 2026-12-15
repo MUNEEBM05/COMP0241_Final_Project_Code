@@ -19,6 +19,7 @@ LOOK_BACK = 1.0      # seconds: compare with the frame this far back (the surfac
 INNER = 0.8          # only use points inside 80 % of the Sun's size (near the edge the surface is squashed)
 MAX_POINTS = 300     # corner points per frame
 FB_LIMIT = 0.5       # px: drop a point if tracking it forward then back misses its start by more than this
+MARGIN = 64          # px around the Sun kept in the working box (3d speed-up)
 
 
 class SpinEstimator:
@@ -40,6 +41,16 @@ class SpinEstimator:
         # Points are only looked for inside a smaller ellipse, so they stay away from the Sun's edge
         self.inner = np.zeros(frame_shape[:2], np.uint8)
         cv2.ellipse(self.inner, (int(cx), int(cy)), (int(INNER * a), int(INNER * b)), 0, 0, 360, 255, -1)
+
+        # Work only on a box around the Sun: every point comes from inside it, and the rest of the frame was
+        # processed and thrown away (3d speed-up). The margin covers the blur and the tracking windows; the box's
+        # corner sits on a multiple of 4 px so the 2-level image pyramid lines up with the full frame's
+        H, W = frame_shape[:2]
+        x0, y0 = max(0, int(cx - a) - MARGIN) // 4 * 4, max(0, int(cy - b) - MARGIN) // 4 * 4
+        x1, y1 = min(W, int(cx + a) + MARGIN), min(H, int(cy + b) + MARGIN)
+        self.box = (slice(y0, y1), slice(x0, x1))
+        self.offset = np.array([x0, y0], np.float32)
+        self.inner = self.inner[self.box]
 
         # The last ~1 s of frames (time, grey image): the only memory, so no future frame is ever used
         self.past = deque()
@@ -70,7 +81,7 @@ class SpinEstimator:
         """Add the frame taken at time t (s). Return (seconds per rotation, points used), or (None, 0) if not yet."""
 
         # Grey image, lightly blurred so the video's compression blocks do not look like corners
-        grey = cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+        grey = cv2.GaussianBlur(cv2.cvtColor(frame[self.box], cv2.COLOR_BGR2GRAY), (5, 5), 0)
         self.past.append((t, grey))
 
         # Keep only the frames needed: drop the oldest while the next one is still at least LOOK_BACK old
@@ -93,7 +104,7 @@ class SpinEstimator:
         p0, p1 = p0[good].reshape(-1, 2), p1[good].reshape(-1, 2)
 
         # Predicted sideways movement per unit spin at each point (halfway position), and the measured movement
-        mid = (p0 + p1) / 2
+        mid = (p0 + p1) / 2 + self.offset
         du, hits = self.predicted_dx(mid[:, 0], mid[:, 1])
         dx = (p1[:, 0] - p0[:, 0])[hits]
         du = du[hits]

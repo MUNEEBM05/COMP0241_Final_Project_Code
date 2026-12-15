@@ -1,6 +1,6 @@
 run,frames,mean (ms),median (ms),95 % under (ms),slowest (ms),in time (%)
 before speed-up (5 min),8899,46.2,40.7,95.0,271.3,22.8
-after speed-up (5 min),8899,15.6,15.4,18.4,63.2,99.9
-"after, display on (5 min)",8899,17.1,15.1,26.7,1493.3,99.7
-"after, whole video",43222,15.1,14.8,22.5,1145.7,99.6
-"after, whole video, on battery",43222,26.3,25.7,39.7,158.5,82.1
+after speed-up (5 min),8899,11.2,10.8,15.2,31.6,100.0
+"after, display on (5 min)",8899,13.0,12.9,14.7,52.7,100.0
+"after, whole video",43222,15.2,14.7,23.5,44.4,99.9
+"after, whole video, Balanced power mode",43222,26.3,25.7,39.7,158.5,82.1

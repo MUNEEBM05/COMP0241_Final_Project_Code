@@ -26,7 +26,7 @@ RUNS = [
     ("crop_ext", "after speed-up (5 min)", "#f47230", "-"),
     ("show", "after, display on (5 min)", "#00b894", "--"),
     ("whole_plugged", "after, whole video", "#f2a600", "-"),
-    ("whole", "after, whole video, on battery", "#ee7fac", ":"),
+    ("whole_battery_balanced", "after, whole video, on battery", "#ee7fac", ":"),
 ]
 
 # Read each run's processing time per frame, and work out the numbers for the table

@@ -9,10 +9,10 @@ Group: Jamie, Sam and Muneeb.
 2. Use your COMP0241 lab environment (it already has everything). If you do not have one, make it once:
    `conda create -n comp0241 python=3.9`, then `conda activate comp0241` and `pip install -r requirements.txt`.
    In VS Code, pick that environment in the bottom-right Python version button.
-   Run every script from the repo root, e.g. `python task3_rotation/manual_period.py feature1`.
-3. Download the videos and the short-stereo data from OneDrive and put them in
+   Run every script from the repo root, e.g. `python task3_rotation/manual_marking/manual_period.py synced_side feature1`.
+3. Download the videos and `outside_data/` from OneDrive and put them in
    the repo as described in [Big data on OneDrive](#big-data-on-onedrive).
-   Everything else (photos, long-stereo pairs, calibration) comes with the clone.
+   Everything else (photos, long-stereo pairs, calibration, our LiDAR) comes with the clone.
 
 ## Layout
 
@@ -20,14 +20,16 @@ Group: Jamie, Sam and Muneeb.
 - `Helios_Segmentation/` Sam's Task 1 code. Its `Helios/` folder is the same
   160 photos as `data/arducam/photos/second_visit_800p/`, and `helios_masks/`
   holds the masks her method predicted (results, not ground truth).
-- `data/` all the Helios data we captured or were given (see below)
+- `data/` all the Helios data OUR group captured (see below)
+- `outside_data/` data shared by OTHER groups on the Moodle forum or OneDrive (see below)
 - `outputs/` results made by the scripts (not uploaded to GitHub)
 
 ## Data
 
-All data sits in `data/`, split by the sensor that took it. Code should build
-its paths from the repo folder (for example `data/arducam/videos/rotation_25min/`),
-so the same code works on every laptop.
+Our own data sits in `data/`, split by the sensor that took it. Data from other
+groups sits in `outside_data/`, one folder per source, so the two never mix.
+Code should build its paths from the repo folder (for example
+`data/arducam/videos/rotation_25min/`), so the same code works on every laptop.
 
 ```
 data/
@@ -38,19 +40,29 @@ data/
 │   │   └── bottom_to_floor/
 │   └── videos/                    on OneDrive only
 │       ├── rotation_25min/
-│       ├── synced_bottom_side(NOT_CROPPED)/
+│       ├── Synced_videos/
+│       │   ├── NEW/               the 11 Dec synced pair for 3f
+│       │   └── OLD(OUDATED)/      the 30 Nov pair, original and cropped
 │       ├── ground_static_5min/
 │       ├── balcony_static_4min/
 │       └── short_clips/
+├── lidar/                         Livox Mid-70, on GitHub
+│   └── 6th_floor_balcony/
 └── stereo/
-    ├── long_stereo/               ours, cameras 1.418 m apart, on GitHub
-    │   ├── calibration/
-    │   ├── calibration_rejected/
-    │   └── sun_pairs/
-    └── short_stereo/              Abdullah Qureshi's group, on OneDrive only
-        ├── sun_side_view_10min/
-        ├── sun_ground_night/
-        └── earth_old/
+    └── long_stereo/               cameras 1.418 m apart, on GitHub
+        ├── calibration/
+        ├── calibration_rejected/
+        └── sun_pairs/
+
+outside_data/                      other groups, on OneDrive only
+├── stereo_abdullah_qureshi/       short-baseline stereo (sun_side_view_10min, sun_ground_night, earth_old)
+├── lidar_group1/                  Livox Mid-70 .las
+├── lidar_yousef_sammour/          LiDAR .pcd
+├── d455_group15/                  Intel RealSense D455 recordings (.db3)
+├── d455_group6/                   D455 colour + depth stills
+├── laser_group19/                 laser height readings (.xlsx)
+├── laser_pointer/                 laser height readings (.txt)
+└── artist_ground_truth/           the artist's 9 m / 8 min (.txt)
 ```
 
 ### Arducam photos (on GitHub)
@@ -65,8 +77,9 @@ data/
 
 | Folder | Taken | Size | Length | Notes |
 |---|---|---|---|---|
-| `rotation_25min` | 9 Dec, 13:38:42 to 14:03:42 | 1280x800 | 25:00, 41,817 frames | Camera on the floor facing up, exposure -11, nobody touched it. A phone clock is in view for the first few seconds. For Task 3 (spin period) and 2b. **Use `video_20261209_133305_times.csv` for timing:** it holds the exact time of every frame. The mp4 header says 30.15 fps, but the real average is 27.9 fps. |
-| `synced_bottom_side(NOT_CROPPED)` | 30 Nov | 1280x720 | 575 s and 528 s | The 3f pair. `Video from bottom.mp4` starts at 14:46:33 and `Video from side.mp4` at 14:47:23 (read from the filmed phone clocks). Their shared window without a phone in view is 14:48:01 to 14:56:08 (487 s): ground video t = 88 to 575 s, side video t = 38 to 525 s. Not cropped to that window yet. |
+| `rotation_25min` | 9 Dec, 13:38:42 to 14:03:42 | 1280x800 | 25:00, 41,817 frames | Camera on the ground floor looking up at the Sun at an angle (not straight below), exposure -11, nobody touched it. A phone clock is in view for the first few seconds. For the 3b check between days, and 2b. Files `solo_ground_angled_25min.mp4` + `_times.csv` (recorded on its own, not synced). **Use the `_times.csv` for timing:** it holds the exact time of every frame. The mp4 header says 30.15 fps, but the real average is 27.9 fps. |
+| `Synced_videos/NEW` | 11 Dec, 10:59:00 to 11:23:59 | 1280x800 | 25:00 each | **The synced pair, for 3b, 3c, 3d and 3f.** `synced_bottom_ground_floor_25min.mp4` (Jamie, ground floor, straight up, 44,952 frames, about 30 fps) and `synced_side_6th_floor_25min.mp4` (Muneeb, 6th-floor balcony, 43,222 frames), each with its `_times.csv`. Laptop clocks synced to internet time and recording started together: shared window 10:59:00.5 to 11:23:59.5 (1499 s, about 3 turns). Use the CSVs for time, not the mp4 headers. The Sun touches the left edge of the side view. |
+| `Synced_videos/OLD(OUDATED)` | 30 Nov | 1280x720 | 575 s and 528 s | The older pair, kept as a backup. `synced_bottom_side(NOT_CROPPED)`: `Video from bottom.mp4` starts at 14:46:33 and `Video from side.mp4` at 14:47:23 (read from the filmed phone clocks), shared window 14:48:03 to 14:56:08 (485 s, only one turn). `synced_bottom_side(CROPPED)`: both cut to that window. |
 | `ground_static_5min` | 30 Nov, 14:18 | 1280x720 | 325 s | Ground floor, straight up, still. For 2a and 2b. |
 | `balcony_static_4min` | 30 Nov, 12:23 | 1280x720 | 235 s | 5th-floor balcony, Sun fully in view, still. For 2a and 2b. |
 | `short_clips` | 30 Nov | 1280x720 | 0.4 to 12 s | Four short ground clips and one 2 s test clip. Extras only. |
@@ -88,10 +101,39 @@ Z = 2714 to 2716 mm, and 2810 mm by laser measured 2799 to 2804 mm (straight-lin
 distance). First-pass Sun result: bottom of the Sun about 21.6 m above the floor,
 against 21.19 m from the laser readings on the Moodle forum.
 
-### Short stereo (Abdullah Qureshi's group, OneDrive only)
+### LiDAR (ours, on GitHub)
 
-Shared by another group on their OneDrive (downloaded 7 Dec). Credit them in the
-report if we use it. Each folder keeps their original sub-folder names and its own
+`lidar/6th_floor_balcony/`: four Livox Mid-70 scans of the Sun from the 6th-floor
+balcony, 10 Dec, taken by Jamie with two students from other groups (also posted on
+the Moodle forum). Files `lidar_6th_floor_balcony_1210_1.lvx` to `_4.lvx`, 3.6 to
+9.2 MB each. Open them in Livox Viewer 0.11 (Livox website, "Mid Downloads").
+Not analysed yet. A side view in 3D, so useful for 4a (is the radius the same in
+every direction).
+
+## Outside data (other groups, OneDrive only)
+
+Shared by other groups, mostly on the Moodle "Ask a Question" forum
+(https://moodle.ucl.ac.uk/mod/hsuforum/view.php?id=8524199), downloaded 7 and 13 Dec.
+The brief asks, for any extra data we use: why we needed it, what it is, how we used
+it, and whether it was worth it. Credit the group named here in the report.
+
+| Folder | From | Contents | How to open | Useful for |
+|---|---|---|---|---|
+| `stereo_abdullah_qureshi/` | Abdullah Qureshi's group (OneDrive "Cam Share") | Short-baseline stereo, see the table below | `numpy.load` for the npz, OpenCV for the videos | Testing stereo code, 3b check (side video) |
+| `lidar_group1/` | Group 1, Mathilda Weston (forum, 10 Dec) | 7 Livox Mid-70 scans: `lidar_floor6_01-02.las` (6th floor) and `lidar_floorG_01-05.las` (ground floor), 7.8 MB each | Python `laspy`, or CloudCompare | 2c height check, 4a sphere fit |
+| `lidar_yousef_sammour/` | Yousef Sammour (forum, 9 Dec) | 5 point clouds from the ground floor, `capture_20261209_*.pcd`, 1.6 to 1.9 MB each. Posted as ground truth for the height | Python `open3d`, or CloudCompare | 2c height check |
+| `d455_group15/` | Group 15, Said Rustamzade (forum, 10 Dec) | `Side_View.db3` (5th-floor stairs) and `Corner_View.db3` (6th-floor stairs corner), 5 s D455 depth recordings, 66 and 71 MB | ROS 2 bag files (SQLite): `ros2 bag play`, or read the database in Python | Side-view depth (weak at this range) |
+| `d455_group6/` | Group 6, Jacky Cai (OneDrive, 7 Dec) | Colour and 16-bit depth stills with `intrinsics.json`: `session_20261203` (3 pairs from directly below) and `session_20261204` (21 pairs). Their 12.6 GB side video (`rec_00_colour.avi`) was left out on purpose | OpenCV `imread(..., cv2.IMREAD_UNCHANGED)` for depth | 2c and 4a checks |
+| `laser_group19/` | Group 19 (forum, 9 Dec) | `laser_height_readings.xlsx` | Excel or pandas | 2c second sensor |
+| `laser_pointer/` | Anonymous (forum, readings 4 Dec) | `laser_readings.txt`: 5 readings floor to bottom of the Sun, mean 21.193 m | Text | 2c second sensor |
+| `artist_ground_truth/` | The artist, via Natanael Dos Santos Mota (forum) | `artist_measurements.txt`: 9 m diameter, one turn every 8 min | Text | 3 and 4a checks |
+
+Not downloaded: Abdullah Qureshi's Mid-70 LiDAR (SharePoint, 4 `.lvx`, 304 MB). It was
+taken on 27 Nov, before the Sun was hung on 30 Nov, so it shows the old Earth globe.
+
+### Abdullah Qureshi's stereo (`outside_data/stereo_abdullah_qureshi/`)
+
+Each folder keeps their original sub-folder names and its own
 `stereo_calibration.npz`. Their cameras were only 13 to 16 cm apart, which is too
 short for a reliable height at 21 m, but fine for testing stereo code.
 
@@ -103,24 +145,23 @@ short for a reliable height at 21 m, but fine for testing stereo code.
 
 ## Big data on OneDrive
 
-The videos and the short-stereo data are too big for GitHub (it refuses any file
+The videos and `outside_data/` are too big for GitHub (it refuses any file
 over 100 MB, and some of ours are 2 GB). They are on OneDrive with exactly the same
-folder structure as here:
-
-**OneDrive link: to be added.** For now it is Muneeb's shared OneDrive folder
-"Computer Vision" (Jamie and Sam already have access).
+folder structure as here, in Muneeb's shared OneDrive folder "Computer Vision"
+(Jamie and Sam have access).
 
 After cloning, these two folders do not exist yet. Git leaves out ignored folders,
 so there are no placeholder files in them. Make them by downloading from OneDrive:
 
-1. Download `arducam/videos/` from OneDrive and put it at
+1. Download `data/arducam/videos/` from OneDrive and put it at
    `data/arducam/videos/` in the repo.
-2. Download `stereo/short_stereo/` from OneDrive and put it at
-   `data/stereo/short_stereo/` in the repo.
+2. Download `outside_data/` from OneDrive and put it at `outside_data/` in the repo
+   (next to `data/`).
 3. Check one path, for example
-   `data/arducam/videos/rotation_25min/video_20261209_133305.mp4`.
+   `data/arducam/videos/rotation_25min/solo_ground_angled_25min.mp4`.
 
 `.gitignore` skips both folders, so they never get pushed to GitHub by accident.
-Do not rename anything inside `data/`, because code paths depend on these names.
-If you add new data, keep the same split (photos on GitHub, files over 100 MB on
-OneDrive) and add a row to the tables above.
+Do not rename anything inside `data/` or `outside_data/`, because code paths depend
+on these names. If you add new data, put our own captures in `data/` and anything
+from another group in `outside_data/`, keep the same split (small files on GitHub,
+files over 100 MB on OneDrive) and add a row to the tables above.

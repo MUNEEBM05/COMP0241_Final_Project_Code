@@ -8,7 +8,7 @@ segmentation_dir = Path(
     r"C:/Users/jamie/COMP0241_Final_Project_Code/Helios_Segmentation"
 )
 sys.path.insert(0, str(segmentation_dir))
-from seg_helios import method_combined
+from seg_helios import method_combined # For the Sun
 
 def get_mask_sample():
 

@@ -119,6 +119,9 @@ class SpinEstimator:
             residual = np.abs(dx - design @ [omega, swing])
             keep = residual < 3 * np.median(residual[keep]) + 1e-6
 
+        # Swing speed (px/s, + = right), kept for the 3f clock check
+        self.swing = swing / dt
+
         # Seconds per rotation from the spin rate (its sign only says which way the Sun turns)
         return 2 * np.pi / abs(omega), int(keep.sum())
 

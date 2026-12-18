@@ -1,0 +1,6 @@
+turn,start (clock),bottom by hand (s),bottom automatic (s),"side by hand, mean of 3 (s)",side automatic (s),"bottom minus side, automatic (s)"
+turn 1,10:59:11,461.66,467.41,462.71,477.62,-10.21
+turn 2,11:06:53,432.21,435.03,431.02,430.14,4.89
+turn 3,11:14:05,449.04,453.99,449.36,453.29,0.70
+mean of turns,,447.64,452.14,447.69,453.68,-1.54
+whole stretch,10:59:00,,450.82,,451.71,-0.89

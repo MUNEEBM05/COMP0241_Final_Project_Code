@@ -9,6 +9,11 @@ from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.collections import LineCollection
+from matplotlib.colors import Normalize
+import matplotlib.patheffects as pe
+from matplotlib.widgets import RadioButtons
+from scipy.optimize import least_squares
 from scipy.signal import find_peaks
 
 
@@ -31,23 +36,198 @@ def load_trace(path):
     return trace, settings
 
 
-def plot_trace(trace):
-    """Plot the centroid path in the image, and x/y relative to their mean against time."""
+def fit_line(xs, ys):
+    """Line of best fit through the centroid path, by total least squares (PCA).
+
+    Unlike a y-on-x regression this treats x and y alike, so it works for a swing in any
+    direction, including vertical. Returns (centre, direction, rms_perp): the mean point,
+    a unit vector along the line (pointing towards +x, or +y if the line is vertical), and
+    the RMS distance of the points from the line in pixels. NaN points are ignored.
+    """
+    ok = ~(np.isnan(xs) | np.isnan(ys))
+    pts = np.c_[xs[ok], ys[ok]]
+    centre = pts.mean(axis=0)
+    _, sv, vt = np.linalg.svd(pts - centre, full_matrices=False)
+    direction = vt[0]
+    main_axis = 0 if abs(direction[0]) >= abs(direction[1]) else 1
+    if direction[main_axis] < 0:
+        direction = -direction
+    rms_perp = sv[1] / np.sqrt(len(pts)) if len(sv) > 1 else 0.0
+    return centre, direction, rms_perp
+
+
+def position_along_line(xs, ys, centre, direction):
+    """Signed distance (pixels) of each point along the fitted line, measured from its centre.
+
+    This combines x and y into one swing coordinate. NaN where the point is NaN."""
+    return (xs - centre[0]) * direction[0] + (ys - centre[1]) * direction[1]
+
+
+def line_extrema(t, s, min_sep=15.0):
+    """Local maxima and minima of the position along the line, s.
+
+    Returns ((max_times, max_values), (min_times, min_values)); see local_maxima."""
+    max_t, max_s = local_maxima(t, s, min_sep)
+    min_t, neg_s = local_maxima(t, -s, min_sep)
+    return (max_t, max_s), (min_t, -neg_s)
+
+
+def segment_velocity(t, s):
+    """Velocity along the line (pixels/s) between each pair of consecutive samples.
+
+    Length N-1; positive means moving towards the maximum end of the line (min -> max),
+    negative towards the minimum end (max -> min). NaN if either sample is NaN."""
+    return np.diff(s) / np.diff(t)
+
+
+def offset_from_line(xs, ys, centre, direction):
+    """Signed perpendicular distance (pixels) of each point from the fitted line."""
+    return -(xs - centre[0]) * direction[1] + (ys - centre[1]) * direction[0]
+
+
+def semi_ellipse(params, s):
+    """Offset from the line p(s) of a semi-ellipse whose straight edge lies on the line.
+
+    params = (s0, a, b): centre s0 on the line, semi-axis a along the line and b across
+    it; b's sign gives the side of the line the half-ellipse bulges to. Its tips are on
+    the line at s0 +/- a, so the two direction curves meet at the ends of the swing.
+    Beyond the tips p is 0."""
+    s0, a, b = params
+    u = np.clip((s - s0) / a, -1.0, 1.0)
+    return b * np.sqrt(1.0 - u ** 2)
+
+
+def fit_semi_ellipse(s, p):
+    """Least-squares semi-ellipse (s0, a, b) through points (s, p) in line coordinates.
+
+    Starts from the ellipse spanning the 2nd-98th percentile range of s, for which b is a
+    linear fit, then refines all three, keeping a within 0.5-1.5x of that starting span."""
+    lo, hi = np.percentile(s, [2, 98])
+    s0, a = (lo + hi) / 2, max((hi - lo) / 2, 1e-6)
+    root = np.sqrt(1.0 - np.clip((s - s0) / a, -1, 1) ** 2)
+    b = root @ p / (root @ root)
+    result = least_squares(
+        lambda q: semi_ellipse(q, s) - p, x0=[s0, a, b],
+        bounds=([lo, 0.5 * a, -np.inf], [hi, 1.5 * a, np.inf]))
+    return result.x
+
+
+def fit_direction_curves(t, xs, ys, centre, direction):
+    """Semi-ellipse curves of best fit through the points of each swing direction.
+
+    Points at either end of a segment with positive velocity along the line (min -> max,
+    the red segments) are fitted with one semi-ellipse, and those of the negative segments
+    (max -> min, blue) with another (see fit_semi_ellipse). Both are in line coordinates,
+    so this works for a swing in any direction. Returns {"min_to_max": params,
+    "max_to_min": params}, each (s0, a, b), or None if there are too few points.
+    """
+    s = position_along_line(xs, ys, centre, direction)
+    p = offset_from_line(xs, ys, centre, direction)
+    v = segment_velocity(t, s)
+    curves = {}
+    for name, seg_mask in (("min_to_max", v > 0), ("max_to_min", v < 0)):
+        use = np.zeros(len(s), bool)
+        use[:-1] |= seg_mask        # start point of each segment
+        use[1:] |= seg_mask         # end point of each segment
+        use &= ~(np.isnan(s) | np.isnan(p))
+        curves[name] = fit_semi_ellipse(s[use], p[use]) if use.sum() >= 3 else None
+    return curves
+
+
+def curve_points(params, centre, direction, n=200):
+    """(x, y) image points along a semi-ellipse from fit_direction_curves, tip to tip."""
+    s0, a, b = params
+    angle = np.linspace(0, np.pi, n)          # parametric, so the tips are drawn smoothly
+    s = s0 + a * np.cos(angle)
+    p = b * np.sin(angle)
+    normal = np.array([-direction[1], direction[0]])
+    pts = centre + np.outer(s, direction) + np.outer(p, normal)
+    return pts[:, 0], pts[:, 1]
+
+
+def point_at_times(t, xs, ys, times):
+    """(x, y) on the path at the given times, interpolated between valid samples."""
+    ok = ~(np.isnan(xs) | np.isnan(ys))
+    return np.interp(times, t[ok], xs[ok]), np.interp(times, t[ok], ys[ok])
+
+
+def plot_trace(trace, min_sep=15.0):
+    """Plot the centroid path coloured by velocity along the best-fit line, and the
+    offsets from the mean (x, y and along the line) against time, with the line's maxima
+    and minima marked on both."""
     if len(trace) == 0:
         return
     t, xs, ys = trace.T
     x_mean, y_mean = np.nanmean(xs), np.nanmean(ys)   # nanmean ignores frames with no centroid
-    _, (ax_xy, ax_t) = plt.subplots(1, 2, figsize=(12, 5))
-    ax_xy.plot(xs, ys, "-o", markersize=3)
+    centre, direction, _ = fit_line(xs, ys)
+    s = position_along_line(xs, ys, centre, direction)
+    v = segment_velocity(t, s)
+    (max_t, max_s), (min_t, min_s) = line_extrema(t, s, min_sep)
+
+    fig, (ax_xy, ax_t) = plt.subplots(1, 2, figsize=(15, 5.5))
+    fig.subplots_adjust(left=0.17, right=0.97, wspace=0.3)
+
+    # Each statistic drawn on the centroid path, as {radio label: [artists]}
+    layers = {}
+    ax_xy.scatter(xs, ys, s=6, color="k", alpha=0.4, zorder=3)   # points: always shown
+
+    # Path, one segment per pair of samples, coloured red (min -> max) or blue (max -> min)
+    pts = np.c_[xs, ys]
+    segs = np.stack([pts[:-1], pts[1:]], axis=1)
+    ok = ~np.isnan(v)
+    vlim = np.nanpercentile(np.abs(v), 98) or 1.0   # robust limit, so one jump doesn't wash out the colours
+    lc = LineCollection(segs[ok], cmap="coolwarm", norm=Normalize(-vlim, vlim), linewidths=2.5,
+                        label="velocity along line")
+    lc.set_array(v[ok])
+    ax_xy.add_collection(lc)
+    plt.colorbar(lc, ax=ax_xy, label="velocity along line (px/s)\nred: min → max, blue: max → min")
+    layers["Velocity path"] = [lc]
+
+    ends = centre + np.outer([np.nanmin(s), np.nanmax(s)], direction)
+    layers["Line of best fit"] = ax_xy.plot(ends[:, 0], ends[:, 1], "k--", linewidth=1.5,
+                                            label="line of best fit")
+    curves = fit_direction_curves(t, xs, ys, centre, direction)
+    layers["Direction curves"] = []
+    for name, colour, label in (("min_to_max", "firebrick", "fit: min → max (red)"),
+                                ("max_to_min", "royalblue", "fit: max → min (blue)")):
+        if curves[name] is not None:
+            layers["Direction curves"] += ax_xy.plot(
+                *curve_points(curves[name], centre, direction),
+                color=colour, linewidth=3, path_effects=[pe.withStroke(linewidth=5, foreground="k")],
+                label=label, zorder=4)
+    layers["Maxima / minima"] = (
+        ax_xy.plot(*point_at_times(t, xs, ys, max_t), "^", color="darkred", markersize=8, label="line maxima")
+        + ax_xy.plot(*point_at_times(t, xs, ys, min_t), "v", color="navy", markersize=8, label="line minima"))
     ax_xy.invert_yaxis()                        # image coordinates: y points down
     ax_xy.set(title="Centroid path (pixels)", xlabel="x", ylabel="y")
     ax_xy.set_aspect("equal")
-    ax_t.plot(t, xs - x_mean, label=f"x - mean ({x_mean:.1f})")
-    ax_t.plot(t, ys - y_mean, label=f"y - mean ({y_mean:.1f})")
+
+    # Radio buttons, left of the centroid path plot, to choose which statistic is shown
+    options = ["All"] + list(layers)
+    radio_ax = fig.add_axes([0.01, 0.35, 0.11, 0.3])
+    radio_ax.set_title("Show", fontsize=9)
+    radio = RadioButtons(radio_ax, options, active=0)
+
+    def show(choice):
+        for name, artists in layers.items():
+            for a in artists:
+                a.set_visible(choice in ("All", name))
+        visible = [a for arts in layers.values() for a in arts if a.get_visible()]
+        ax_xy.legend(handles=visible, fontsize=8, loc="best")
+        fig.canvas.draw_idle()
+
+    radio.on_clicked(show)
+    fig._radio = radio          # keep a reference, or the buttons stop responding
+    show("All")
+
+    ax_t.plot(t, xs - x_mean, label=f"x - mean ({x_mean:.1f})", alpha=0.6)
+    ax_t.plot(t, ys - y_mean, label=f"y - mean ({y_mean:.1f})", alpha=0.6)
+    ax_t.plot(t, s, color="k", label="along line")
+    ax_t.plot(max_t, max_s, "^", color="darkred", label="line maxima")
+    ax_t.plot(min_t, min_s, "v", color="navy", label="line minima")
     ax_t.axhline(0, color="grey", linewidth=0.8)
     ax_t.set(title="Centroid relative to mean vs time", xlabel="time (s)", ylabel="offset (pixels)")
-    ax_t.legend()
-    plt.tight_layout()
+    ax_t.legend(fontsize=8)
     plt.show()
 
 
@@ -91,14 +271,35 @@ def report_periods(trace, out_path, min_sep=15.0, settings=None):
              "",
              f"Oscillation periods: time between successive local maxima (at most one per {min_sep:g} s)",
              f"{len(t)} samples ({n_missing} without a centroid), dt = {np.median(np.diff(t)):.3f} s", ""]
-    for name, v in (("x", xs), ("y", ys)):
-        times, peaks = local_maxima(t, v, min_sep)
+
+    centre, direction, rms_perp = fit_line(xs, ys)
+    s = position_along_line(xs, ys, centre, direction)
+    (max_t, max_s), (min_t, min_s) = line_extrema(t, s, min_sep)
+    angle = np.degrees(np.arctan2(direction[1], direction[0]))
+    lines += ["Line of best fit (total least squares):",
+              f"   centre ({centre[0]:.1f}, {centre[1]:.1f}) px, direction ({direction[0]:.3f}, {direction[1]:.3f}), "
+              f"angle {angle:.1f} deg from +x (image y points down)",
+              f"   swing range along line {np.nanmax(s) - np.nanmin(s):.1f} px, "
+              f"RMS distance from line {rms_perp:.1f} px", ""]
+    lines.append("Semi-ellipses of best fit per swing direction, in line coordinates (px): "
+                 "centre s0 on the line, semi-axes a along the line and b across it (sign = side)")
+    for name, params in fit_direction_curves(t, xs, ys, centre, direction).items():
+        desc = ("too few points" if params is None
+                else "s0 {:.3f}, a {:.3f}, b {:.3f}".format(*params))
+        lines.append(f"   {name}: {desc}")
+    lines.append("")
+
+    series = [("x maxima", *local_maxima(t, xs, min_sep)),
+              ("y maxima", *local_maxima(t, ys, min_sep)),
+              ("along-line maxima", max_t, max_s),
+              ("along-line minima", min_t, min_s)]
+    for name, times, peaks in series:
         periods = np.diff(times)
-        lines.append(f"{name}: {len(times)} maxima, {len(periods)} periods")
+        lines.append(f"{name}: {len(times)} extrema, {len(periods)} periods")
         if len(periods):
             lines.append(f"   mean {periods.mean():.3f} s, std {periods.std():.3f} s, "
                          f"min {periods.min():.3f} s, max {periods.max():.3f} s")
-        lines.append(f"   {'cycle':>5} {'start_s':>9} {'end_s':>9} {'period_s':>9} {'peak_px':>9}")
+        lines.append(f"   {'cycle':>5} {'start_s':>9} {'end_s':>9} {'period_s':>9} {'value_px':>9}")
         for k, p in enumerate(periods, 1):
             lines.append(f"   {k:5d} {times[k - 1]:9.3f} {times[k]:9.3f} {p:9.3f} {peaks[k]:9.1f}")
         lines.append("")
@@ -116,7 +317,7 @@ def main(trace_path, min_sep=15.0, plot=True):
     out_path = trace_path.with_name(Path(out_name).with_suffix(".txt").name)
     report_periods(trace, out_path, min_sep=min_sep, settings=settings)
     if plot:
-        plot_trace(trace)
+        plot_trace(trace, min_sep=min_sep)
 
 
 if __name__ == "__main__":

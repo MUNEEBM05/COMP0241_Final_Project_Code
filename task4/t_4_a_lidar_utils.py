@@ -273,6 +273,84 @@ def save_circles(circles, out_file):
     return rows
 
 
+def load_circles(circles_file):
+    """Read a CSV written by save_circles. Returns a dict of numpy arrays, one per column
+    (slice, angle_deg, centre_x, centre_y, centre_z, radius, rms, n_points)."""
+    data = np.genfromtxt(circles_file, delimiter=",", names=True, ndmin=1)
+    if data.size == 0:
+        raise ValueError(f"no circles in {circles_file}")
+    return {name: np.atleast_1d(data[name]) for name in data.dtype.names}
+
+
+def plot_latitude_measure(circles_file, mirror=True, out_png=None, show=True):
+    """For every circle (row) in a save_circles CSV, plot the point of latitude given by its radius and
+    slice angle, and the best-fit ellipse through those points on the same chart.
+
+    For a row with radius r and slice angle a (angle_deg):
+        measure  x = r * cos(a)         (horizontal axis)
+                 y = r * sin(a)         (vertical axis, so each point sits at angle a, distance r from 0)
+    The slices only cover 0 - 180 degrees (a slice at a + 180 is the same plane), so with mirror=True each
+    point is also drawn at (-x, -y), the same circle seen from the opposite side; this closes the shape
+    and gives the ellipse fit points all the way round.
+    The ellipse is found by fit_ellipse (t_4_a_lidar_utils_curve.py).
+
+    Returns (x, y, ellipse) with ellipse = (cx, cy, a, b, angle_deg, rms) or None if it could not be fitted.
+    """
+    import matplotlib.pyplot as plt
+    from t_4_a_lidar_utils_curve import ellipse_points, fit_ellipse
+
+    c = load_circles(circles_file)
+    r, ang = c["radius"], np.radians(c["angle_deg"])
+    x, y = r * np.cos(ang), r * np.sin(ang)
+    print(f"{circles_file}: {len(r)} circles")
+    print("  slice  angle_deg   radius    r*cos(a)   r*sin(a)")
+    for s, a_deg, rr, xx, yy in zip(c["slice"].astype(int), c["angle_deg"], r, x, y):
+        print(f"  {s:5d}  {a_deg:9.2f}  {rr:8.4f}  {xx:9.4f}  {yy:9.4f}")
+
+    pts = np.column_stack([x, y])
+    if mirror:
+        pts = np.vstack([pts, -pts])
+    ellipse = None
+    if len(pts) >= 5:
+        try:
+            ellipse = fit_ellipse(pts)
+        except (ValueError, np.linalg.LinAlgError) as e:
+            print(f"  no ellipse fitted: {e}")
+    else:
+        print(f"  only {len(pts)} points - an ellipse needs at least 5")
+    if ellipse:
+        ecx, ecy, ea, eb, eang, erms = ellipse
+        print(f"  best-fit ellipse: centre ({ecx:.4f}, {ecy:.4f})  semi-axes a = {ea:.4f}, b = {eb:.4f}  "
+              f"major axis at {eang:.1f} deg  rms {erms:.4f}")
+
+    fig, ax = plt.subplots(figsize=(8, 8))
+    ax.plot(x, y, "o", color="tab:red", label="r cos(a), r sin(a)")
+    if mirror:
+        ax.plot(-x, -y, "o", mfc="none", color="tab:red", label="mirrored (a + 180 deg)")
+    for xx, yy, a_deg in zip(x, y, c["angle_deg"]):
+        ax.annotate(f"{a_deg:.0f}°", (xx, yy), textcoords="offset points", xytext=(5, 5), fontsize=8)
+    if ellipse:
+        e = ellipse_points(*ellipse[:5], n=400)
+        ax.plot(e[:, 0], e[:, 1], "-", color="tab:blue",
+                label=f"best-fit ellipse a = {ellipse[2]:.3f}, b = {ellipse[3]:.3f}")
+    ax.plot(0, 0, "k+", ms=10)
+    ax.set_aspect("equal")
+    ax.grid(alpha=0.3)
+    ax.set_xlabel("r cos(angle)  (m)")
+    ax.set_ylabel("r sin(angle)  (m)")
+    ax.set_title(f"points of latitude and best-fit ellipse\n{os.path.basename(circles_file)}")
+    ax.legend(loc="best", fontsize=9)
+    if out_png:
+        os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
+        fig.savefig(out_png, dpi=120, bbox_inches="tight")
+        print(f"  saved {out_png}")
+    if show:
+        plt.show()
+    else:
+        plt.close(fig)
+    return x, y, ellipse
+
+
 def radius_colour(r, r_min, r_max):
     """Colour graded by radius: red [1, 0, 0] for the smallest, blue [0, 0, 1] for the largest, mixed
     linearly in between (purple half way). All radii equal -> red."""

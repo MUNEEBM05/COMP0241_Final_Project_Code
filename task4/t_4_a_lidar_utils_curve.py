@@ -21,7 +21,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.optimize import least_squares
 
-from lidar_utils_box_ja import crop_pcd, load_pcd
+# the box utilities live in task2 (task2 is a sibling folder of task4)
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "task2"))
+from t_2_c_lidar_utils_box_ja import crop_pcd, load_pcd  # noqa: E402
 
 PLANES = {"xy": (0, 1), "xz": (0, 2), "yz": (1, 2)}
 

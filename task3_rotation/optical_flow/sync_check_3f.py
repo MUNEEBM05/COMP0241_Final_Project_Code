@@ -12,6 +12,8 @@
 # Writes to task3_rotation/results/3f/:
 #     3f_swing_synced_side.csv    the side view's swing speed (delete it to measure again)
 #     3f_sync_check.png           the swing seen by both cameras, lined up by the laptop clocks only
+#     3f_sync_check.csv           the slide that fits best, over the whole recording and in each third
+#     3f_swing_both_views.csv     both swing curves, used by compare_3f.py for the report figure
 import csv
 import sys
 from bisect import bisect_left
@@ -128,14 +130,24 @@ def best_slide(first, last):
 first, last = int(WINDOW * 10), len(moments) - int(WINDOW * 10)
 cuts = np.linspace(first, last, 4).astype(int)
 print("\nslide that best matches the two swings (+ = the bottom clock is ahead of the side clock)")
+slides = []
 for name, i, j in [("whole recording", first, last)] + [(f"third {k + 1}", cuts[k], cuts[k + 1]) for k in range(3)]:
     slide, match = best_slide(i, j)
+    slides.append([name, f"{slide:.1f}", f"{match:.2f}"])
     print(f"{name:16s} {slide:+.1f} s   (match {match:.2f}, 1 = perfect)")
+with open(RESULTS / "3f_sync_check.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["stretch", "best slide (s)", "match (1 = perfect)"])
+    w.writerows(slides)
 
 # Figure: both swings against clock time with no slide, so any clock offset would show as one line trailing the other.
 # The bottom's x and y are mixed as fitted above, which also brings them to the side view's scale
 both = np.column_stack([x, y])
 mix, *_ = np.linalg.lstsq(both[first:last], side[first:last], rcond=None)
+with open(RESULTS / "3f_swing_both_views.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["clock (s since midnight)", "side swing (px/s)", "bottom swing, scaled to the side (px/s)"])
+    w.writerows([f"{t:.1f}", f"{one:.4f}", f"{two:.4f}"] for t, one, two in zip(moments, side, both @ mix))
 fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.2))
 ax.plot(moments, side, color="#257de0", lw=1.2, label="side view (6th floor)")
 ax.plot(moments, both @ mix, color="#f47230", lw=1.2, label="bottom view (ground floor), scaled to the side view")

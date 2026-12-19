@@ -95,8 +95,8 @@ def track_view(video, times_csv, when):
 
 
 # Track both views at the same clock time
-views = [("(a) Bottom view, ground floor, looking up", SYNCED_BOTTOM_VIDEO, SYNCED_BOTTOM_TIMES),
-         ("(b) Side view, 6th floor", SYNCED_SIDE_VIDEO, SYNCED_SIDE_TIMES)]
+views = [("(a) Side view, 6th floor", SYNCED_SIDE_VIDEO, SYNCED_SIDE_TIMES),
+         ("(b) Bottom view, ground floor", SYNCED_BOTTOM_VIDEO, SYNCED_BOTTOM_TIMES)]
 panels = []
 for title, video, times_csv in views:
 
@@ -105,26 +105,28 @@ for title, video, times_csv in views:
     H, W = image.shape[:2]
     x0, y0 = max(0, int(cx - a) - MARGIN), max(0, int(cy - b) - MARGIN)
     x1, y1 = min(W, int(cx + a) + MARGIN), min(H, int(cy + b) + MARGIN)
-    panels.append((title, clock, image[y0:y1, x0:x1], p0 - [x0, y0], speed, (cx - x0, cy - y0)))
+    panels.append((title, image[y0:y1, x0:x1], p0 - [x0, y0], speed, (cx - x0, cy - y0)))
 
-# Two pictures side by side at the same height (widths follow each cut-out's shape)
-ratios = [p[2].shape[1] / p[2].shape[0] for p in panels]
-fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 3.0), gridspec_kw={"width_ratios": ratios})
-for ax, (title, clock, image, p0, speed, centre) in zip(axes, panels):
+# Two pictures side by side at the same height, placed in inches (widths follow each cut-out's shape). What the
+# arrows and the cross mean is in the report's caption
+HEIGHT, TITLE, SPACE = 1.95, 0.22, 0.5
+widths = [HEIGHT * p[1].shape[1] / p[1].shape[0] for p in panels]
+fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, HEIGHT + TITLE))
+left = (TEXT_WIDTH - sum(widths) - SPACE) / 2
+for ax, width, (title, image, p0, speed, centre) in zip(axes, widths, panels):
 
     # The picture, the arrows (every 2nd point, drawn SCALE times longer; the picture's y axis already points down,
     # like the image's) and the Sun's centre
+    ax.set_position([left / TEXT_WIDTH, 0, width / TEXT_WIDTH, HEIGHT / (HEIGHT + TITLE)])
+    left += width + SPACE
     ax.imshow(image)
     ax.quiver(p0[::EVERY, 0], p0[::EVERY, 1], speed[::EVERY, 0], speed[::EVERY, 1], color="#00e5ff",
-              angles="xy", scale_units="xy", scale=1 / SCALE, width=0.004, headwidth=4, headlength=4)
-    ax.plot(*centre, "+", color="white", markersize=8, markeredgewidth=1.2)
-    ax.set_title(f"{title}\nclock {clock}", fontsize=8)
+              angles="xy", scale_units="xy", scale=1 / SCALE, width=0.005, headwidth=4, headlength=4)
+    ax.plot(*centre, "+", color="white", markersize=8, markeredgewidth=1.3)
+    ax.set_title(title, fontsize=8, pad=3)
     ax.axis("off")
 
-# Note on the arrow length under the pictures, then save
-fig.text(0.5, 0.02, f"Arrows: speed of tracked surface points (measured over {GAP:.0f} s), drawn as {SCALE} s of "
-                    "movement.\nBottom view: swing shift removed. + = the Sun's centre.", ha="center")
-fig.tight_layout(rect=(0, 0.08, 1, 1))
+# Save
 out = REPO / "task3_rotation" / "results" / "3f" / "3f_two_views.png"
 fig.savefig(out, dpi=300)
 print("saved", out)

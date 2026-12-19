@@ -7,12 +7,13 @@
 # is then  2 pi x (time passed) / (angle turned). Real time matters because the side laptop skipped many frames for
 # about 45 s from 11:03:40, and a plain average over frames would count that stretch too little.
 #
-# Run from the repo root (a few seconds):
+# Run from the repo root, after sync_check_3f.py (a few seconds):
 #     python task3_rotation/optical_flow/compare_3f.py
 # Reads  results/3c/3c_spin_synced_side.csv, results/3f/3f_spin_synced_bottom.csv and the 3b marks
 # Writes to task3_rotation/results/3f/:
-#     3f_spin_both_views.png      seconds per rotation from both views against clock time, and their difference
+#     3f_spin_both_views.png      seconds per rotation from both views, their difference in percent, and the swing
 #     3f_turns_both_views.csv     each turn by hand and automatically, in both views
+#     3f_agreement.csv            how closely the views agree, the skipped frames and the size of the 24 s wobble
 import csv
 import sys
 from pathlib import Path
@@ -35,7 +36,7 @@ SIDE_BACK = 1.0     # seconds: look-back of the side estimator (rotation_flow.py
 BOTTOM_BACK = 3.0   # seconds: look-back of the bottom estimator (bottom_flow.py)
 GAP = 0.2           # seconds: a longer step between two side readings counts as skipped frames (normally 0.035 s)
 LOST = 0.1          # a 25 s average is marked unreliable if more than this share of it fell in such gaps
-SIDE, BOTTOM = "#257de0", "#f47230"   # colours of the two views
+SIDE, BOTTOM = "#0093AD", "#5E17EB"   # colours of the two views, as in the picture of the 3b marks
 
 
 def clock_seconds(text):
@@ -89,6 +90,7 @@ moments = np.arange(start + WINDOW / 2, end - WINDOW / 2, 0.1)
 side_avg = average_period(side, moments - WINDOW / 2, moments + WINDOW / 2)
 bottom_avg = average_period(bottom, moments - WINDOW / 2, moments + WINDOW / 2)
 difference = bottom_avg - side_avg
+percent = 100 * (side_avg - bottom_avg) / bottom_avg   # + = the side view reads longer than the bottom view
 
 # Time lost to the side laptop's skipped frames, added up, and the share of each 25 s average that was lost
 steps = np.diff(side[0])
@@ -96,6 +98,9 @@ lost = np.concatenate([[0], np.cumsum(np.where(steps > GAP, steps, 0))])
 share = (np.interp(moments + WINDOW / 2, side[0], lost) - np.interp(moments - WINDOW / 2, side[0], lost)) / WINDOW
 clean = share < LOST
 print(f"side view: {np.sum(steps > GAP)} gaps over {GAP} s, {lost[-1]:.0f} s in total")
+
+# Numbers for the report, saved at the end
+facts = [["side view: gaps over 0.2 s", np.sum(steps > GAP), "gaps"], ["side view: time lost in those gaps", lost[-1], "s"]]
 
 # The marked stretches: where the marking switches on and off
 edges = np.flatnonzero(np.diff(np.concatenate([[0], ~clean, [0]])))
@@ -109,6 +114,14 @@ for name, use in (("all moments", np.ones(len(moments), bool)), ("without the ma
     print(f"{name} ({use.mean() * 100:.0f} %): correlation {np.corrcoef(side_avg[use], bottom_avg[use])[0, 1]:.3f}, "
           f"bottom minus side: mean {d.mean():+.1f} s, typical size {np.median(np.abs(d)):.1f} s, "
           f"largest {np.abs(d).max():.1f} s")
+    p = percent[use]
+    print(f"   side against bottom: mean {p.mean():+.1f} %, typical size {np.median(np.abs(p)):.1f} %, "
+          f"largest {np.abs(p).max():.1f} %")
+    facts += [[f"{name}: correlation", np.corrcoef(side_avg[use], bottom_avg[use])[0, 1], ""],
+              [f"{name}: typical difference", np.median(np.abs(d)), "s"],
+              [f"{name}: side against bottom, mean", p.mean(), "%"],
+              [f"{name}: side against bottom, typical size", np.median(np.abs(p)), "%"],
+              [f"{name}: side against bottom, largest", np.abs(p).max(), "%"]]
 
 # The 3b marks: the bottom feature's clock times and periods, and the three side features' periods
 marks = {}
@@ -143,38 +156,59 @@ for r in table:
     cells = "".join(f"{'' if np.isnan(v) else f'{v:.1f} s':>13s}" for v in r[2:])
     print(f"{r[0]:14s}{r[1]:>9s}{cells}{r[3] - r[5]:+15.1f} s")
 
-# Figure: both averages on top, their difference underneath, on the same clock axis
-fig, (top, low) = plt.subplots(2, 1, figsize=(TEXT_WIDTH, 3.8), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
-top.plot(moments, side_avg, color=SIDE, lw=1, label="side view (6th floor)")
-top.plot(moments, bottom_avg, color=BOTTOM, lw=1, label="bottom view (ground floor)")
-top.set_ylabel("seconds per rotation")
-top.set_title("3f: rotation from the two views at the same time (25 s averages)")
-low.plot(moments, difference, color="0.25", lw=0.8)
-low.axhline(0, color="black", lw=0.6)
-low.set_ylabel("difference (s)")
-low.set_xlabel("clock time on 11 Dec (h:min)")
+# Figure: (a) both averages with their difference in percent underneath, (b) the swing seen by both cameras, lined up by
+# the laptop clocks only (measured by sync_check_3f.py)
+with open(RESULTS / "3f" / "3f_swing_both_views.csv") as f:
+    swing_clock, swing_side, swing_bottom = np.array([[float(v) for v in r] for r in list(csv.reader(f))[1:]]).T
+fig = plt.figure(figsize=(TEXT_WIDTH, 2.75))
+grid = fig.add_gridspec(2, 2, width_ratios=[1.75, 1], height_ratios=[2, 1], left=0.085, right=0.965, top=0.93,
+                        bottom=0.235, wspace=0.26, hspace=0.16)
+top = fig.add_subplot(grid[0, 0])
+low = fig.add_subplot(grid[1, 0], sharex=top)
+right = fig.add_subplot(grid[:, 1])
 
 # Grey band: the moments whose 25 s side average lost too many frames
 for ax in (top, low):
-    ax.fill_between(moments, 0, 1, where=~clean, transform=ax.get_xaxis_transform(), color="0.88", lw=0,
-                    label="side view skipped frames" if ax is top else None)
-    ax.grid(color="0.92")
-top.set_ylim(330, 640)
+    band = ax.fill_between(moments, 0, 1, where=~clean, transform=ax.get_xaxis_transform(), color="0.87", lw=0)
+side_line, = top.plot(moments, side_avg, color=SIDE, lw=1.1)
+bottom_line, = top.plot(moments, bottom_avg, color=BOTTOM, lw=1.1)
+top.set_ylim(350, 600)
+top.set_ylabel("seconds per rotation")
+top.set_title("(a) Rotation, 25 s average", fontsize=8, pad=3)
+top.tick_params(labelbottom=False)
 
-# Keep the ordinary differences readable: the grey stretch runs off the bottom (its largest value is printed above)
-low.set_ylim(-60, 60)
+# The difference. The first grey stretch runs off the top (its largest value is saved in 3f_agreement.csv)
+percent_line, = low.plot(moments, percent, color="0.25", lw=0.9)
+low.axhline(0, color="black", lw=0.6)
+low.set_ylim(-12, 12)
+low.set_ylabel("difference (%)")
+low.yaxis.set_major_locator(MultipleLocator(10))
 low.yaxis.set_major_formatter(FuncFormatter(lambda v, _: ("$-$" if v < 0 else "+" if v > 0 else "") + f"{abs(v):.0f}"))
-
-# Clock labels every 5 minutes
-low.xaxis.set_major_locator(MultipleLocator(300))
-low.xaxis.set_major_formatter(FuncFormatter(lambda s, _: clock_text(s)[:5]))
 low.set_xlim(start, end)
+low.xaxis.set_major_locator(MultipleLocator(300))
 
-# One legend for both panels, under the figure
-low.legend(*top.get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, -0.42), ncol=3, fontsize=7,
+# Three minutes of the swing (about 7 swings)
+right.plot(swing_clock, swing_side, color=SIDE, lw=1.1)
+right.plot(swing_clock, swing_bottom, color=BOTTOM, lw=1.1)
+right.set_xlim(clock_seconds("11:05:00"), clock_seconds("11:08:00"))
+right.set_ylim(-0.6, 0.6)
+right.set_ylabel("swing speed (px/s)", labelpad=2)
+right.set_title("(b) Swing, lined up by clock only", fontsize=8, pad=3)
+right.yaxis.set_major_locator(MultipleLocator(0.2))
+right.yaxis.set_major_formatter(FuncFormatter(lambda v, _: ("$-$" if v < -0.001 else "") + f"{abs(v):.1f}"))
+right.xaxis.set_major_locator(MultipleLocator(60))
+for ax in (low, right):
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda s, _: clock_text(s)[:5]))
+    ax.set_xlabel("clock time on 11 Dec (h:min)")
+for ax in (top, low, right):
+    ax.grid(color="0.92")
+
+# One legend for all panels, under the figure
+fig.align_ylabels([top, low])
+fig.legend([side_line, bottom_line, percent_line, band],
+           ["side view", "bottom view", "difference = (side $-$ bottom) / bottom", "side video skipped frames"],
+           loc="lower center", bbox_to_anchor=(0.5, -0.01), ncol=4, fontsize=7.5, columnspacing=1.5, handlelength=1.6,
            frameon=False)
-fig.align_ylabels()
-fig.tight_layout()
 fig.savefig(RESULTS / "3f" / "3f_spin_both_views.png", dpi=300)
 print("\nsaved", RESULTS / "3f" / "3f_spin_both_views.png", "and", RESULTS / "3f" / "3f_turns_both_views.csv")
 
@@ -208,3 +242,12 @@ for name, signal, unit in (("swing seen from below", swing, "px/s"),
                            ("spin from below", bottom_wobble, "% of the spin")):
     sizes = np.array([wobble_size(signal, p) for p in trial])
     print(f"{name:22s} every {trial[sizes.argmax()]:.1f} s, size {sizes.max():.1f} {unit}")
+    facts += [[f"wobble, {name}: repeats every", trial[sizes.argmax()], "s"], [f"wobble, {name}: size", sizes.max(), unit]]
+
+# Save the numbers the report quotes
+with open(RESULTS / "3f" / "3f_agreement.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["quantity", "value", "unit"])
+    w.writerows([name, f"{value:.3f}" if "correlation" in name else f"{value:.0f}" if unit == "gaps" else f"{value:.1f}",
+                 unit] for name, value, unit in facts)
+print("saved", RESULTS / "3f" / "3f_agreement.csv")

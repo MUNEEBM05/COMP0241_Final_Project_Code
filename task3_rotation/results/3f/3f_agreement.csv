@@ -1,0 +1,19 @@
+quantity,value,unit
+side view: gaps over 0.2 s,153,gaps
+side view: time lost in those gaps,65.7,s
+all moments: correlation,0.791,
+all moments: typical difference,7.0,s
+"all moments: side against bottom, mean",0.6,%
+"all moments: side against bottom, typical size",1.6,%
+"all moments: side against bottom, largest",49.8,%
+without the marked ones: correlation,0.983,
+without the marked ones: typical difference,6.4,s
+"without the marked ones: side against bottom, mean",-1.1,%
+"without the marked ones: side against bottom, typical size",1.4,%
+"without the marked ones: side against bottom, largest",5.6,%
+"wobble, swing seen from below: repeats every",23.9,s
+"wobble, swing seen from below: size",0.6,px/s
+"wobble, spin from the side: repeats every",23.9,s
+"wobble, spin from the side: size",11.9,% of the spin
+"wobble, spin from below: repeats every",22.7,s
+"wobble, spin from below: size",1.9,% of the spin

@@ -1,0 +1,8 @@
+version,turn 1 (s),turn 2 (s),turn 3 (s),whole video (s),against 3c (%)
+by hand (middle crack),463.7,432.7,448.4,,
+outline at 60 s (used in 3c),477.4,431.6,452.6,451.8,0.0
+outline at 600 s,458.8,412.0,433.7,431.3,-4.5
+outline at 1200 s,458.7,411.9,433.6,431.3,-4.5
+"60 s outline, 5 px left",498.4,456.2,476.6,475.8,5.3
+"60 s outline, 5 px right",457.6,410.7,432.3,430.2,-4.8
+"60 s outline, flat model",346.5,305.3,322.0,324.7,-28.1

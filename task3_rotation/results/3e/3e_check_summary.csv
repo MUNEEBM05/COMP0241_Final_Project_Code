@@ -1,0 +1,17 @@
+quantity,value
+"matching against hand timing, largest error (s)",0.5
+run 1: turns checked,22
+"run 1: real period, mean (s)",435.2
+"run 1: real period, shortest (s)",425.6
+"run 1: real period, longest (s)",452.1
+run 1: live period against real (%),-4.0
+run 3: turns checked,2
+"run 3: real period, mean (s)",452.0
+"run 3: real period, shortest (s)",450.0
+"run 3: real period, longest (s)",454.0
+run 3: live period against real (%),-4.8
+run 2: time for its surface to pass (s),110
+run 1: time for the same surface to pass (s),154
+run 2: times as fast as run 1 there,1.40
+end of run 1: time for its surface to pass one turn earlier (s),20
+end of run 1: time for the same surface to pass (s),34

@@ -43,7 +43,7 @@ for label, name, colour in RUNS:
     with open(RESULTS / f"3d_timing_{label}.csv") as f:
         ms = np.sort([float(r["process_ms"]) for r in csv.DictReader(f)])
     under = np.mean(ms < LIMIT) * 100
-    table.append([name, len(ms), ms.mean(), np.median(ms), np.percentile(ms, 95), ms.max(), under])
+    table.append([name, len(ms), ms.mean(), np.median(ms), np.percentile(ms, 95), ms.max(), under, int(np.sum(ms >= LIMIT))])
 
     # Share of frames finished within each time (cumulative), one line per run
     share = np.arange(1, len(ms) + 1) / len(ms) * 100
@@ -63,13 +63,13 @@ plt.tight_layout()
 plt.savefig(RESULTS / "3d_processing_times.png", dpi=300)
 
 # The same numbers as a table, printed and saved for the report
-header = ["run", "frames", "mean (ms)", "median (ms)", "95 % under (ms)", "slowest (ms)", "in time (%)"]
+header = ["run", "frames", "mean (ms)", "median (ms)", "95 % under (ms)", "slowest (ms)", "in time (%)", "late frames"]
 with open(RESULTS / "3d_summary.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(header)
     for row in table:
-        w.writerow([row[0], row[1]] + [f"{v:.1f}" for v in row[2:]])
-print(f"{'run':32s} {'frames':>6s} {'mean':>6s} {'median':>6s} {'95 %':>6s} {'slowest':>8s} {'in time':>8s}")
-for name, n, mean, median, p95, worst, under in table:
-    print(f"{name:32s} {n:6d} {mean:6.1f} {median:6.1f} {p95:6.1f} {worst:8.1f} {under:7.1f} %")
+        w.writerow([row[0], row[1]] + [f"{v:.1f}" for v in row[2:7]] + [row[7]])
+print(f"{'run':32s} {'frames':>6s} {'mean':>6s} {'median':>6s} {'95 %':>6s} {'slowest':>8s} {'in time':>8s} {'late':>6s}")
+for name, n, mean, median, p95, worst, under, late in table:
+    print(f"{name:32s} {n:6d} {mean:6.1f} {median:6.1f} {p95:6.1f} {worst:8.1f} {under:7.1f} % {late:6d}")
 print("saved", RESULTS / "3d_processing_times.png", "and", RESULTS / "3d_summary.csv")

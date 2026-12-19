@@ -16,6 +16,7 @@ from pathlib import Path
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.transforms import Bbox
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # task3_rotation/, where settings.py lives
 from settings import REPO
@@ -53,7 +54,7 @@ def read_run(path):
     return clock, seconds, ms, period, average
 
 
-fig, (left, right) = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 3.4), gridspec_kw={"width_ratios": [1.5, 1]})
+fig, (left, right) = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 2.85), gridspec_kw={"width_ratios": [1.5, 1]})
 table = []
 for file, name, display, colour in RUNS:
     clock, seconds, ms, period, average = read_run(RESULTS / file)
@@ -86,10 +87,10 @@ for (value, label, colour, style), above in [(MANUAL_3B, True), (VIDEO_3C, False
 left.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
 left.set_ylim(250, 800)
 left.set_xlabel("clock time on 15 Dec (h:min)")
-left.set_ylabel("seconds per rotation (live 25 s average)")
-left.set_title("3e: live estimate (legend: period over each run)")
+left.set_ylabel("seconds per rotation")
+left.set_title("(a) Live 25 s average, with the period of each run", fontsize=8, pad=3)
 left.grid(color="0.92")
-left.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, fontsize=7, frameon=False)
+left.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=1, fontsize=7, frameon=False)
 
 # Right panel: the 33.3 ms limit, axes, legend
 right.axvline(LIMIT, color="black", lw=1)
@@ -98,11 +99,13 @@ right.set_xlim(0, 60)
 right.set_ylim(0, 101)
 right.set_xlabel("processing time per frame (ms)")
 right.set_ylabel("frames finished within this time (%)")
-right.set_title("3e: processing time per frame, live")
+right.set_title("(b) Processing time per frame, live", fontsize=8, pad=3)
 right.grid(color="0.92")
-right.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, fontsize=7, frameon=False)
-fig.tight_layout()
-fig.savefig(RESULTS / "3e_live_runs.png", dpi=300)
+right.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=1, fontsize=7, frameon=False)
+fig.tight_layout(pad=0.3, w_pad=1.2)
+
+# The empty strip under the legends (0.2 inches) is left out of the saved picture
+fig.savefig(RESULTS / "3e_live_runs.png", dpi=300, bbox_inches=Bbox([[0, 0.2], [TEXT_WIDTH, 2.85]]))
 
 # The same numbers as a table, printed and saved for the report
 header = ["run", "display", "start", "end", "frames", "length (s)", "frames per second", "mean (ms)",

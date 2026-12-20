@@ -1,0 +1,95 @@
+Calibration file: C:\Users\jamie\COMP0241_Final_Project_Code\task2\t_2_c_helios_pairs\stereo_calibration.npz
+====================================================================================================
+K1  -  left camera matrix (intrinsics): [[fx, 0, cx], [0, fy, cy], [0, 0, 1]], px
+    [[901.681174   0.       694.739337]
+     [  0.       901.336626 394.492681]
+     [  0.         0.         1.      ]]
+
+D1  -  left distortion coefficients [k1, k2, p1, p2, k3]
+    [[ 0.038551 -0.055509  0.000991 -0.001894  0.      ]]
+
+K2  -  right camera matrix (intrinsics), px
+    [[903.009646   0.       688.491398]
+     [  0.       900.980633 361.529453]
+     [  0.         0.         1.      ]]
+
+D2  -  right distortion coefficients [k1, k2, p1, p2, k3]
+    [[ 0.039996 -0.057222  0.000576  0.002559  0.      ]]
+
+R  -  rotation of the right camera relative to the left (extrinsics)
+    [[ 0.999527  0.002022 -0.030688]
+     [-0.001453  0.999826  0.018574]
+     [ 0.030721 -0.018521  0.999356]]
+
+T  -  translation of the right camera relative to the left, mm (|T| = baseline B)
+    [[-1411.852209]
+     [   -0.237608]
+     [    3.14149 ]]
+
+E  -  essential matrix: x_r^T E x_l = 0 for normalised image points
+    [[   -0.002736    -3.136544    -0.295807]
+     [   46.513096   -26.142705  1410.847128]
+     [    2.288288 -1411.606665   -26.231691]]
+
+F  -  fundamental matrix: x_r^T F x_l = 0 for pixel points (epipolar constraint)
+    [[-1.0284e-10 -1.1793e-07  3.6570e-05]
+     [ 1.7521e-06 -9.8515e-07  4.7092e-02]
+     [-5.5571e-04 -4.7490e-02  1.0000e+00]]
+
+R1  -  rectifying rotation for the left camera
+    [[ 0.999456  0.002232 -0.032909]
+     [-0.001926  0.999955  0.009309]
+     [ 0.032928 -0.009241  0.999415]]
+
+R2  -  rectifying rotation for the right camera
+    [[ 0.999998  0.000168 -0.002225]
+     [-0.000189  0.999957 -0.009276]
+     [ 0.002223  0.009277  0.999955]]
+
+P1  -  rectified left projection: [[f, 0, cx, 0], [0, f, cy, 0], [0, 0, 1, 0]]
+    [[938.364506   0.       718.321465   0.      ]
+     [  0.       938.364506 378.309223   0.      ]
+     [  0.         0.         1.         0.      ]]
+
+P2  -  rectified right projection: same as P1 but P2[0,3] = -f*B
+    [[     938.364506        0.            718.321465 -1324835.29849 ]
+     [       0.            938.364506      378.309223        0.      ]
+     [       0.              0.              1.              0.      ]]
+
+Q  -  disparity-to-depth matrix: [x, y, d, 1] -> [X, Y, Z, W], Z/W = f*B/d
+    [[   1.          0.          0.       -718.321465]
+     [   0.          1.          0.       -378.309223]
+     [   0.          0.          0.        938.364506]
+     [   0.          0.          0.000708   -0.      ]]
+
+image_size  -  (width, height) the calibration was made for, px
+    [1280  800]
+
+rms  -  RMS reprojection error of the stereo calibration, px (below ~1 is good)
+    0.4641687201949586
+
+roi_left  -  valid region of the rectified left image (x, y, w, h)
+    [   0    0 1280  799]
+
+roi_right  -  valid region of the rectified right image (x, y, w, h)
+    [   0    0 1280  800]
+
+camera_left  -  camera index used as the left camera when capturing
+    2
+
+camera_right  -  camera index used as the right camera when capturing
+    1
+
+board  -  calibration target used
+    charuco
+
+Derived values
+====================================================================================================
+left  intrinsics:  fx = 901.68 px, fy = 901.34 px, cx = 694.74, cy = 394.49
+right intrinsics:  fx = 903.01 px, fy = 900.98 px, cx = 688.49, cy = 361.53
+rectified focal length f = P1[0,0] = 938.36 px  (use this in Z = f*B/d)
+rectified principal point (cx, cy) = (718.32, 378.31) px
+baseline B = |T| = 1411.86 mm  (T = [-1411.85, -0.24, 3.14] mm)
+check: -P2[0,3] / P2[0,0] = 1411.86 mm  (should equal B)
+rotation between the cameras = 2.058 deg
+f * B = 1324835 px*mm  ->  Z (mm) = 1324835 / d (px)

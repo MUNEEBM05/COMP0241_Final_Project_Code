@@ -324,14 +324,12 @@ def plot_latitude_measure(circles_file, mirror=True, out_png=None, show=True):
               f"major axis at {eang:.1f} deg  rms {erms:.4f}")
 
     fig, ax = plt.subplots(figsize=(8, 8))
-    ax.plot(x, y, "o", color="tab:red", label="r cos(a), r sin(a)")
+    ax.plot(x, y, "o", ms=6, color="tab:red", label="r cos(a), r sin(a)")
     if mirror:
-        ax.plot(-x, -y, "o", mfc="none", color="tab:red", label="mirrored (a + 180 deg)")
-    for xx, yy, a_deg in zip(x, y, c["angle_deg"]):
-        ax.annotate(f"{a_deg:.0f}°", (xx, yy), textcoords="offset points", xytext=(5, 5), fontsize=8)
+        ax.plot(-x, -y, "o", ms=6, mfc="none", color="tab:red", label="mirrored (a + 180 deg)")
     if ellipse:
         e = ellipse_points(*ellipse[:5], n=400)
-        ax.plot(e[:, 0], e[:, 1], "-", color="tab:blue",
+        ax.plot(e[:, 0], e[:, 1], "-", lw=3, color="tab:blue",
                 label=f"best-fit ellipse a = {ellipse[2]:.3f}, b = {ellipse[3]:.3f}")
     ax.plot(0, 0, "k+", ms=10)
     ax.set_aspect("equal")

@@ -22,16 +22,18 @@ Output, task2/t_2_c_helios_pairs/box_z.csv, produces
 From: 
 COMP0241_Final_Project_Code
 Call:
-python task2/t_2_c_height_stereo.py task2/t_2_c_helios_pairs/left task2/t_2_c_helios_pairs/right calib=task2/t_2_c_helios_pairs/stereo_calibrationHELIOS.npz x0=650 x1=820 y0=290 y1=480  n=10 nogui out=task2/t_2_c_helios_pairs/box_z.csv
+python task2\t_2_c_height_stereo.py data\stereo\long_stereo\sun_pairs\left data\stereo\long_stereo\sun_pairs\right calib=data\stereo\long_stereo\calibration\stereo_calibration.npz x0=650 x1=820 y0=290 y1=480  n=10 nogui out=task2\t_2_c_helios_pairs\box_z.csv
 
-python task2/t_2_c_height_stereo.py 
-task2/t_2_c_helios_pairs/left 
-task2/t_2_c_helios_pairs/right 
-calib=task2/t_2_c_helios_pairs/stereo_calibrationHELIOS.npz 
-x0=650 x1=820 y0=290 y1=480  
-n=10 
-nogui 
-out=task2/t_2_c_helios_pairs/box_z.csv
+"C:\Users\jamie\COMP0241_Final_Project_Code/data/stereo\long_stereo/sun_pairs\left\pair_20.jpg"
+
+"C:\Users\jamie\COMP0241_Final_Project_Code\data\stereo\long_stereo\calibration\stereo_calibration.npz"
+
+python task2\t_2_c_height_stereo.py 
+data\stereo\long_stereo\sun_pairs\left 
+data\stereo\long_stereo\sun_pairs\right
+calib=data\stereo\long_stereo\calibration\stereo_calibration.npz x0=650 x1=820 y0=290 y1=480
+n=10 nogui 
+out=task2\t_2_c_helios_pairs\box_z.csv
 
 Process Single Image Pair with GUI ------------------------------------------------
 Process single pair. Includes GUI by default. Otherwise as per 'Process all Image Pairs'
@@ -39,7 +41,7 @@ Process single pair. Includes GUI by default. Otherwise as per 'Process all Imag
 From: 
 COMP0241_Final_Project_Code
 Call:
-python task2/t_2_c_height_stereo.py task2/t_2_c_helios_pairs/left task2/t_2_c_helios_pairs/right calib=task2/t_2_c_helios_pairs/stereo_calibration.npz pair=51 x0=650 x1=820 y0=290 y1=480 
+python task2\t_2_c_height_stereo.py  data\stereo\long_stereo\sun_pairs\left data\stereo\long_stereo\sun_pairs\right calib=data\stereo\long_stereo\calibration\stereo_calibration.npz pair=51 x0=650 x1=820 y0=290 y1=480 
 
 /t_2_c_height_stereo.py 
 task2/t_2_c_helios_pairs/left 

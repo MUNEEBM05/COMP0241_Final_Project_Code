@@ -1,7 +1,7 @@
 # 3e: one figure and one table for the three live runs at Marshgate (15 Dec, 6th floor, laptop on battery)
 #
 # Left: the seconds per rotation the program printed live (25 s average), against the clock time, for all three
-# runs, with the 3b and 3c/3d results as reference lines. Each run's period over the whole run is in the legend.
+# runs, with the 3b and 3c results as reference lines. Each run's period over the whole run is in the legend.
 # Right: the share of frames processed within each time, against the 33.3 ms limit (same style as 3d).
 #
 # Run from the repo root:
@@ -32,7 +32,7 @@ DAY = "2026-12-15"  # day of the live runs
 
 # Reference results: (value in s, label, colour, line style)
 MANUAL_3B = (447.7, "3b by hand", "#7b2cbf", "-")       # purple
-VIDEO_3C = (443.3, "3c/3d video", "#d62728", "-")    # red
+VIDEO_3C = (451.7, "3c video", "#d62728", "-")       # red: every second counts equally (3f_turns_both_views.csv)
 
 # The runs: (file, name in the figure, display on or off, colour). Colour-blind-safe set as in 3d
 RUNS = [
@@ -78,9 +78,9 @@ for file, name, display, colour in RUNS:
     share = np.arange(1, len(ms) + 1) / len(ms) * 100
     right.plot(sorted_ms, share, color=colour, lw=1.2, label=f"{name}: {under:.1f} % in time")
 
-# Left panel: the 3b and 3c/3d reference lines, labelled in their own colour in the gap between run 2 and run 3
+# Left panel: the 3b and 3c reference lines, labelled in their own colour in the gap between run 2 and run 3
 gap = datetime.strptime(f"{DAY} 12:17:00", "%Y-%m-%d %H:%M:%S")
-for (value, label, colour, style), above in [(MANUAL_3B, True), (VIDEO_3C, False)]:
+for (value, label, colour, style), above in [(MANUAL_3B, False), (VIDEO_3C, True)]:
     left.axhline(value, color=colour, lw=1, ls=style)
     left.text(gap, value + 6 if above else value - 6, f"{label} {value} s", color=colour, fontsize=7,
               ha="center", va="bottom" if above else "top")

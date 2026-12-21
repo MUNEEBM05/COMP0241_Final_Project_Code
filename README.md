@@ -186,8 +186,9 @@ short for a reliable height at 21 m, but fine for testing stereo code.
 
 The videos and `outside_data/` are too big for GitHub (it refuses any file
 over 100 MB, and some of ours are 2 GB). They are on OneDrive with exactly the same
-folder structure as here, in Muneeb's shared OneDrive folder "Computer Vision"
-(only our group has access).
+folder structure as here, in our shared OneDrive folder
+["Computer Vision"](https://liveuclac-my.sharepoint.com/:f:/g/personal/ucabm94_ucl_ac_uk/IgBhI81A4-Z9SoOHb676MywSAVJ_p6YrdRlw0JPBe5OAhEY?e=eSvshJ).
+Anyone with this link can view and download the files.
 
 After cloning, these two folders do not exist yet. Git leaves out ignored folders,
 so there are no placeholder files in them. Make them by downloading from OneDrive:

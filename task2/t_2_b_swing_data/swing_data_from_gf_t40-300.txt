@@ -1,0 +1,74 @@
+vid_path: C:\Users\jamie\COMP0241_Final_Project_Code\data\arducam\videos\Synced_videos\NEW\video_20261211_105700.mp4
+centroid_fn: mass
+frames_per_track: 30
+time_range_s: 40.621 to 299.207 (from_time 40.0, to_time 300.0; 262 of 1499 samples)
+
+Oscillation periods: time between successive local maxima (at most one per 15 s)
+262 samples (0 without a centroid), dt = 0.991 s
+
+Line of swing best fit (total least squares):
+   centre (713.5, 385.9) px, direction (0.360, 0.933), angle 68.9 deg from +x (image y points down)
+   swing range along swing best-fit line 6.1 px, RMS distance from line 0.7 px
+
+Semi-ellipses of best fit per swing direction, in line coordinates (px): centre s0 on the line, semi-axes a along the line and b across it (sign = side)
+   min_to_max: s0 0.072, a 2.673, b 0.062
+   max_to_min: s0 -1.146, a 3.766, b -0.031
+
+x maxima: 11 extrema, 10 periods
+   period:    mean 23.643 s, std 2.512 s, min 20.804 s, max 27.503 s
+   amplitude: mean 1.184 px, std 0.293 px, min 0.565 px, max 1.538 px (|value - 713.5|, all 11 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1    52.792    73.656    20.864     714.9     1.365
+       2    73.656    98.993    25.337     714.8     1.338
+       3    98.993   120.870    21.876     714.8     1.315
+       4   120.870   148.124    27.254     715.0     1.538
+       5   148.124   170.443    22.319     714.5     1.045
+       6   170.443   191.267    20.825     714.5     1.008
+       7   191.267   216.756    25.488     714.1     0.565
+       8   216.756   240.918    24.163     714.3     0.764
+       9   240.918   268.421    27.503     714.8     1.289
+      10   268.421   289.225    20.804     715.0     1.527
+
+y maxima: 11 extrema, 10 periods
+   period:    mean 24.050 s, std 0.928 s, min 22.451 s, max 25.237 s
+   amplitude: mean 2.348 px, std 0.295 px, min 1.964 px, max 2.887 px (|value - 385.9|, all 11 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1    50.077    73.180    23.103     387.9     1.994
+       2    73.180    96.157    22.976     388.1     2.190
+       3    96.157   120.794    24.638     388.8     2.887
+       4   120.794   144.810    24.016     387.9     1.964
+       5   144.810   167.261    22.451     388.4     2.509
+       6   167.261   192.409    25.148     388.0     2.020
+       7   192.409   216.177    23.768     388.4     2.438
+       8   216.177   241.208    25.031     388.4     2.441
+       9   241.208   266.445    25.237     388.6     2.628
+      10   266.445   290.578    24.133     388.6     2.640
+
+along-line maxima: 11 extrema, 10 periods
+   period:    mean 24.050 s, std 1.013 s, min 22.462 s, max 25.487 s
+   amplitude: mean 2.537 px, std 0.311 px, min 2.080 px, max 3.166 px (|value - 0.0|, all 11 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1    50.083    73.536    23.453       2.3     2.341
+       2    73.536    95.998    22.462       2.4     2.432
+       3    95.998   120.840    24.842       3.2     3.166
+       4   120.840   144.719    23.879       2.4     2.362
+       5   144.719   167.200    22.481       2.6     2.631
+       6   167.200   192.687    25.487       2.1     2.080
+       7   192.687   216.316    23.629       2.5     2.471
+       8   216.316   241.165    24.849       2.5     2.550
+       9   241.165   266.385    25.220       2.8     2.830
+      10   266.385   290.581    24.196       2.9     2.890
+
+along-line minima: 10 extrema, 9 periods
+   period:    mean 24.065 s, std 0.906 s, min 22.956 s, max 26.256 s
+   amplitude: mean 2.599 px, std 0.306 px, min 2.060 px, max 2.969 px (|value - 0.0|, all 10 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1    61.937    84.893    22.956      -2.4     2.390
+       2    84.893   109.073    24.180      -2.8     2.753
+       3   109.073   132.726    23.653      -3.0     2.969
+       4   132.726   156.684    23.958      -2.9     2.888
+       5   156.684   179.924    23.240      -3.0     2.951
+       6   179.924   203.496    23.571      -2.3     2.330
+       7   203.496   228.007    24.511      -2.1     2.060
+       8   228.007   254.263    26.256      -2.2     2.240
+       9   254.263   278.521    24.258      -2.8     2.771

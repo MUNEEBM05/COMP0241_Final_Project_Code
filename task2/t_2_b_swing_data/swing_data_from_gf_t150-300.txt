@@ -1,0 +1,55 @@
+vid_path: C:\Users\jamie\COMP0241_Final_Project_Code\data\arducam\videos\Synced_videos\NEW\video_20261211_105700.mp4
+centroid_fn: mass
+frames_per_track: 30
+time_range_s: 150.595 to 299.207 (from_time 150.0, to_time 300.0; 151 of 1499 samples)
+
+Oscillation periods: time between successive local maxima (at most one per 15 s)
+151 samples (0 without a centroid), dt = 0.991 s
+
+Line of swing best fit (total least squares):
+   centre (713.2, 386.0) px, direction (0.442, 0.897), angle 63.8 deg from +x (image y points down)
+   swing range along swing best-fit line 5.8 px, RMS distance from line 0.7 px
+
+Semi-ellipses of best fit per swing direction, in line coordinates (px): centre s0 on the line, semi-axes a along the line and b across it (sign = side)
+   min_to_max: s0 -0.140, a 2.418, b 0.200
+   max_to_min: s0 -2.344, a 2.941, b -0.135
+
+x maxima: 6 extrema, 5 periods
+   period:    mean 23.757 s, std 2.627 s, min 20.804 s, max 27.503 s
+   amplitude: mean 1.336 px, std 0.317 px, min 0.868 px, max 1.831 px (|value - 713.2|, all 6 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1   170.443   191.267    20.825     714.5     1.311
+       2   191.267   216.756    25.488     714.1     0.868
+       3   216.756   240.918    24.163     714.3     1.068
+       4   240.918   268.421    27.503     714.8     1.592
+       5   268.421   289.225    20.804     715.0     1.831
+
+y maxima: 6 extrema, 5 periods
+   period:    mean 24.663 s, std 0.597 s, min 23.768 s, max 25.237 s
+   amplitude: mean 2.354 px, std 0.207 px, min 1.927 px, max 2.548 px (|value - 386.0|, all 6 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1   167.261   192.409    25.148     388.0     1.927
+       2   192.409   216.177    23.768     388.4     2.346
+       3   216.177   241.208    25.031     388.4     2.349
+       4   241.208   266.445    25.237     388.6     2.536
+       5   266.445   290.578    24.133     388.6     2.548
+
+along-line maxima: 6 extrema, 5 periods
+   period:    mean 24.678 s, std 0.713 s, min 23.579 s, max 25.572 s
+   amplitude: mean 2.615 px, std 0.259 px, min 2.160 px, max 2.944 px (|value - 0.0|, all 6 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1   167.191   192.763    25.572       2.2     2.160
+       2   192.763   216.342    23.579       2.5     2.481
+       3   216.342   241.156    24.814       2.6     2.576
+       4   241.156   266.376    25.220       2.9     2.873
+       5   266.376   290.582    24.205       2.9     2.944
+
+along-line minima: 6 extrema, 5 periods
+   period:    mean 24.358 s, std 1.076 s, min 23.032 s, max 26.253 s
+   amplitude: mean 2.524 px, std 0.337 px, min 2.019 px, max 2.909 px (|value - 0.0|, all 6 extrema)
+   cycle   start_s     end_s  period_s  value_px    amp_px
+       1   156.734   179.766    23.032      -2.9     2.901
+       2   179.766   203.496    23.731      -2.3     2.324
+       3   203.496   228.036    24.540      -2.0     2.019
+       4   228.036   254.289    26.253      -2.3     2.279
+       5   254.289   278.526    24.237      -2.9     2.909

@@ -2,7 +2,7 @@
 
 A trace is an (N, 3) array of [time_s, x, y], with NaN x/y on frames with no centroid.
 Run this file on a saved trace CSV to redo the analysis without re-tracking the video:
-    python t_2_b_swing_analysis.py swing_trace_<name>.csv
+    python t_2_b_swing_analysis.py swing_trace_<name>.csv [--from-time S] [--to-time S]
 """
 import argparse
 from pathlib import Path
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.colors import Normalize
 import matplotlib.patheffects as pe
-from matplotlib.widgets import RadioButtons
+from matplotlib.widgets import CheckButtons
 from scipy.optimize import least_squares
 from scipy.signal import find_peaks
 
@@ -36,8 +36,23 @@ def load_trace(path):
     return trace, settings
 
 
+def select_time_range(trace, from_time=None, to_time=None):
+    """Rows of the trace with from_time <= time_s <= to_time (either bound may be None)."""
+    t = trace[:, 0]
+    keep = np.ones(len(t), bool)
+    if from_time is not None:
+        keep &= t >= from_time
+    if to_time is not None:
+        keep &= t <= to_time
+    sel = trace[keep]
+    if len(sel) < 3:
+        raise ValueError(f"only {len(sel)} samples between time_s {from_time} and {to_time} "
+                         f"(trace covers {t.min():.2f}-{t.max():.2f} s)")
+    return sel
+
+
 def fit_line(xs, ys):
-    """Line of best fit through the centroid path, by total least squares (PCA).
+    """Line of swing best fit through the centroid path, by total least squares (PCA).
 
     Unlike a y-on-x regression this treats x and y alike, so it works for a swing in any
     direction, including vertical. Returns (centre, direction, rms_perp): the mean point,
@@ -167,7 +182,7 @@ def plot_trace(trace, min_sep=15.0):
     fig, (ax_xy, ax_t) = plt.subplots(1, 2, figsize=(15, 5.5))
     fig.subplots_adjust(left=0.17, right=0.97, wspace=0.3)
 
-    # Each statistic drawn on the centroid path, as {radio label: [artists]}
+    # Each statistic drawn on the centroid path, as {toggle label: [artists]}
     layers = {}
     ax_xy.scatter(xs, ys, s=6, color="k", alpha=0.4, zorder=3)   # points: always shown
 
@@ -177,15 +192,15 @@ def plot_trace(trace, min_sep=15.0):
     ok = ~np.isnan(v)
     vlim = np.nanpercentile(np.abs(v), 98) or 1.0   # robust limit, so one jump doesn't wash out the colours
     lc = LineCollection(segs[ok], cmap="coolwarm", norm=Normalize(-vlim, vlim), linewidths=2.5,
-                        label="velocity along line")
+                        label="velocity along swing best-fit line")
     lc.set_array(v[ok])
     ax_xy.add_collection(lc)
-    plt.colorbar(lc, ax=ax_xy, label="velocity along line (px/s)\nred: min → max, blue: max → min")
+    plt.colorbar(lc, ax=ax_xy, label="velocity along swing best-fit line (px/s)\nred: min → max, blue: max → min")
     layers["Velocity path"] = [lc]
 
     ends = centre + np.outer([np.nanmin(s), np.nanmax(s)], direction)
-    layers["Line of best fit"] = ax_xy.plot(ends[:, 0], ends[:, 1], "k--", linewidth=1.5,
-                                            label="line of best fit")
+    layers["Line of swing best fit"] = ax_xy.plot(ends[:, 0], ends[:, 1], "--", color="green", linewidth=3,
+                                            label="line of swing best fit")
     curves = fit_direction_curves(t, xs, ys, centre, direction)
     layers["Direction curves"] = []
     for name, colour, label in (("min_to_max", "firebrick", "fit: min → max (red)"),
@@ -202,27 +217,25 @@ def plot_trace(trace, min_sep=15.0):
     ax_xy.set(title="Centroid path (pixels)", xlabel="x", ylabel="y")
     ax_xy.set_aspect("equal")
 
-    # Radio buttons, left of the centroid path plot, to choose which statistic is shown
-    options = ["All"] + list(layers)
-    radio_ax = fig.add_axes([0.01, 0.35, 0.11, 0.3])
-    radio_ax.set_title("Show", fontsize=9)
-    radio = RadioButtons(radio_ax, options, active=0)
+    # Toggle buttons, left of the centroid path plot: tick any combination of statistics
+    options = list(layers)
+    check_ax = fig.add_axes([0.01, 0.35, 0.11, 0.3])
+    check_ax.set_title("Show", fontsize=9)
+    checks = CheckButtons(check_ax, options, actives=[True] * len(options))
 
-    def show(choice):
-        for name, artists in layers.items():
-            for a in artists:
-                a.set_visible(choice in ("All", name))
-        visible = [a for arts in layers.values() for a in arts if a.get_visible()]
-        ax_xy.legend(handles=visible, fontsize=8, loc="best")
+    def update(_label=None):
+        for name, on in zip(options, checks.get_status()):
+            for a in layers[name]:
+                a.set_visible(on)
         fig.canvas.draw_idle()
 
-    radio.on_clicked(show)
-    fig._radio = radio          # keep a reference, or the buttons stop responding
-    show("All")
+    checks.on_clicked(update)
+    fig._checks = checks        # keep a reference, or the buttons stop responding
+    update()
 
-    ax_t.plot(t, xs - x_mean, label=f"x - mean ({x_mean:.1f})", alpha=0.6)
-    ax_t.plot(t, ys - y_mean, label=f"y - mean ({y_mean:.1f})", alpha=0.6)
-    ax_t.plot(t, s, color="k", label="along line")
+    ax_t.plot(t, xs - x_mean, label=f"x - mean ({x_mean:.1f})", color="royalblue", linewidth=2)
+    ax_t.plot(t, ys - y_mean, label=f"y - mean ({y_mean:.1f})", color="darkorange", linewidth=2)
+    ax_t.plot(t, s, color="green", label="along swing best-fit line")
     ax_t.plot(max_t, max_s, "^", color="darkred", label="line maxima")
     ax_t.plot(min_t, min_s, "v", color="navy", label="line minima")
     ax_t.axhline(0, color="grey", linewidth=0.8)
@@ -276,10 +289,10 @@ def report_periods(trace, out_path, min_sep=15.0, settings=None):
     s = position_along_line(xs, ys, centre, direction)
     (max_t, max_s), (min_t, min_s) = line_extrema(t, s, min_sep)
     angle = np.degrees(np.arctan2(direction[1], direction[0]))
-    lines += ["Line of best fit (total least squares):",
+    lines += ["Line of swing best fit (total least squares):",
               f"   centre ({centre[0]:.1f}, {centre[1]:.1f}) px, direction ({direction[0]:.3f}, {direction[1]:.3f}), "
               f"angle {angle:.1f} deg from +x (image y points down)",
-              f"   swing range along line {np.nanmax(s) - np.nanmin(s):.1f} px, "
+              f"   swing range along swing best-fit line {np.nanmax(s) - np.nanmin(s):.1f} px, "
               f"RMS distance from line {rms_perp:.1f} px", ""]
     lines.append("Semi-ellipses of best fit per swing direction, in line coordinates (px): "
                  "centre s0 on the line, semi-axes a along the line and b across it (sign = side)")
@@ -289,19 +302,26 @@ def report_periods(trace, out_path, min_sep=15.0, settings=None):
         lines.append(f"   {name}: {desc}")
     lines.append("")
 
-    series = [("x maxima", *local_maxima(t, xs, min_sep)),
-              ("y maxima", *local_maxima(t, ys, min_sep)),
-              ("along-line maxima", max_t, max_s),
-              ("along-line minima", min_t, min_s)]
-    for name, times, peaks in series:
+    # (name, times, values, reference): amplitude = |value - reference|, the distance of each
+    # extremum from the mean position (s is already measured from the line's centre, the mean)
+    series = [("x maxima", *local_maxima(t, xs, min_sep), np.nanmean(xs)),
+              ("y maxima", *local_maxima(t, ys, min_sep), np.nanmean(ys)),
+              ("along-line maxima", max_t, max_s, 0.0),
+              ("along-line minima", min_t, min_s, 0.0)]
+    for name, times, peaks, ref in series:
         periods = np.diff(times)
+        amps = np.abs(peaks - ref)
         lines.append(f"{name}: {len(times)} extrema, {len(periods)} periods")
         if len(periods):
-            lines.append(f"   mean {periods.mean():.3f} s, std {periods.std():.3f} s, "
+            lines.append(f"   period:    mean {periods.mean():.3f} s, std {periods.std():.3f} s, "
                          f"min {periods.min():.3f} s, max {periods.max():.3f} s")
-        lines.append(f"   {'cycle':>5} {'start_s':>9} {'end_s':>9} {'period_s':>9} {'value_px':>9}")
+        if len(amps):
+            lines.append(f"   amplitude: mean {amps.mean():.3f} px, std {amps.std():.3f} px, "
+                         f"min {amps.min():.3f} px, max {amps.max():.3f} px "
+                         f"(|value - {ref:.1f}|, all {len(amps)} extrema)")
+        lines.append(f"   {'cycle':>5} {'start_s':>9} {'end_s':>9} {'period_s':>9} {'value_px':>9} {'amp_px':>9}")
         for k, p in enumerate(periods, 1):
-            lines.append(f"   {k:5d} {times[k - 1]:9.3f} {times[k]:9.3f} {p:9.3f} {peaks[k]:9.1f}")
+            lines.append(f"   {k:5d} {times[k - 1]:9.3f} {times[k]:9.3f} {p:9.3f} {peaks[k]:9.1f} {amps[k]:9.3f}")
         lines.append("")
     text = "\n".join(lines)
     print(text)
@@ -309,12 +329,27 @@ def report_periods(trace, out_path, min_sep=15.0, settings=None):
     print(f"saved {out_path}")
 
 
-def main(trace_path, min_sep=15.0, plot=True):
-    """Re-analyse a saved trace CSV; the period report is written next to it."""
+def main(trace_path, min_sep=15.0, plot=True, from_time=None, to_time=None):
+    """Re-analyse a saved trace CSV; the period report is written next to it.
+
+    from_time / to_time (seconds, matching the time_s column) limit the analysis to that
+    part of the trace; leave either as None for the start / end of the trace."""
     trace_path = Path(trace_path)
     trace, settings = load_trace(trace_path)
+    if from_time is not None or to_time is not None:
+        n_all = len(trace)
+        trace = select_time_range(trace, from_time, to_time)
+        settings["time_range_s"] = (f"{trace[0, 0]:.3f} to {trace[-1, 0]:.3f} "
+                                    f"(from_time {from_time}, to_time {to_time}; "
+                                    f"{len(trace)} of {n_all} samples)")
+        print(f"time range: {settings['time_range_s']}")
     out_name = trace_path.name.replace("swing_trace_", "swing_periods_", 1)
-    out_path = trace_path.with_name(Path(out_name).with_suffix(".txt").name)
+    out_stem = Path(out_name).stem
+    if from_time is not None or to_time is not None:
+        lo = "start" if from_time is None else f"{from_time:g}"
+        hi = "end" if to_time is None else f"{to_time:g}"
+        out_stem += f"_t{lo}-{hi}"
+    out_path = trace_path.with_name(out_stem + ".txt")
     report_periods(trace, out_path, min_sep=min_sep, settings=settings)
     if plot:
         plot_trace(trace, min_sep=min_sep)
@@ -325,6 +360,14 @@ if __name__ == "__main__":
     p.add_argument("trace_path", type=Path, help="trace CSV written by t_2_b_swing_data.py")
     p.add_argument("--min-sep", type=float, default=15.0,
                    help="at most one maximum per this many seconds (default: %(default)s)")
+    p.add_argument("--from-time", type=float, default=None,
+                   help="only use samples with time_s >= this (default: start of trace)")
+    p.add_argument("--to-time", type=float, default=None,
+                   help="only use samples with time_s <= this (default: end of trace)")
     p.add_argument("--no-plot", action="store_true", help="skip the matplotlib plot")
     args = p.parse_args()
-    main(args.trace_path, args.min_sep, plot=not args.no_plot)
+    if (args.from_time is not None and args.to_time is not None
+            and args.from_time >= args.to_time):
+        p.error("--from-time must be less than --to-time")
+    main(args.trace_path, args.min_sep, plot=not args.no_plot,
+         from_time=args.from_time, to_time=args.to_time)

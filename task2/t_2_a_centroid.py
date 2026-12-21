@@ -4,9 +4,7 @@ import sys
 import cv2
 import matplotlib.pyplot as plt
 
-segmentation_dir = Path(
-    r"../Helios_Segmentation"
-)
+segmentation_dir = Path(__file__).resolve().parent.parent / "Helios_Segmentation"
 sys.path.insert(0, str(segmentation_dir))
 from seg_helios import method_combined # For the Sun
 

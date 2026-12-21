@@ -110,8 +110,11 @@ DEFAULT_VID = HERE / "../../comp0241_data/vids_1202_processed/Video from bottom_
 #   ../../comp0241_data/vids_1202_processed/vid_gf_20261211.mp4
 
 
-def main(vid_path=DEFAULT_VID, centroid_fn="mass", frames_per_track=30, out_dir=HERE, plot=True):
-    """Track the centroid, then save the trace (CSV) and the swing periods (TXT) to out_dir.
+def main(vid_path=DEFAULT_VID, centroid_fn="mass", frames_per_track=30, out_file=None, plot=True):
+    """Track the centroid, then save the trace to out_file (CSV) and the swing periods
+    alongside it as <out_file stem>_periods.txt.
+
+    out_file defaults to swing_trace_<video>_<centroid_fn>_every<N>.csv in this script's folder.
 
     centroid_fn is a key of CENTROID_FNS ("mass", "ellipse", "coords").
     """
@@ -126,11 +129,12 @@ def main(vid_path=DEFAULT_VID, centroid_fn="mass", frames_per_track=30, out_dir=
     trace = track_centroid(vid_path, centroid_fn=CENTROID_FNS[centroid_fn],
                            frames_per_track=frames_per_track)
 
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"{vid_path.stem}_{centroid_fn}_every{frames_per_track}"
-    save_trace(trace, out_dir / f"swing_trace_{stem}.csv", settings)
-    report_periods(trace, out_dir / f"swing_periods_{stem}.txt", settings=settings)
+    if out_file is None:
+        out_file = HERE / f"swing_trace_{vid_path.stem}_{centroid_fn}_every{frames_per_track}.csv"
+    out_file = Path(out_file)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    save_trace(trace, out_file, settings)
+    report_periods(trace, out_file.with_name(f"{out_file.stem}_periods.txt"), settings=settings)
 
     if plot:
         plot_trace(trace)
@@ -154,12 +158,14 @@ def parse_args():
                    help="how to find the centroid from the mask (default: %(default)s)")
     p.add_argument("--frames-per-track", type=int, default=30,
                    help="track every Nth frame (default: %(default)s)")
-    p.add_argument("--out-dir", type=Path, default=HERE,
-                   help="folder for the output files (default: this script's folder)")
+    p.add_argument("--out", type=Path, default=None,
+                   help="output CSV file for the trace; the periods are saved next to it as "
+                        "<name>_periods.txt (default: swing_trace_<video>_<fn>_every<N>.csv "
+                        "in this script's folder)")
     p.add_argument("--no-plot", action="store_true", help="skip the matplotlib plot")
     return p.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_args()
-    main(args.vid_path, args.centroid_fn, args.frames_per_track, args.out_dir, plot=not args.no_plot)
+    main(args.vid_path, args.centroid_fn, args.frames_per_track, args.out, plot=not args.no_plot)

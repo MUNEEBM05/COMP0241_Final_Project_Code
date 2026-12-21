@@ -30,4 +30,3 @@ Task 1/ao_rf.joblib
 # Just images and masks for Helios segmentation, which are too big for GitHub
 Helios_Segmentation/masks_ja/
 Helios_Segmentation/subset_ja/
-task2/stereo_steps/

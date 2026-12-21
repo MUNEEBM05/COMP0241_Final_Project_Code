@@ -3,7 +3,7 @@
 import os, sys
 ROC_CODE = os.path.dirname(os.path.abspath(__file__))           # Task 1/roc_code
 TASK1 = os.path.dirname(ROC_CODE)                               # Task 1
-DATA = os.path.join(TASK1, "Dataset_25")                        # Dataset_25/{Easy,Medium,Hard}/{images,masks}
+DATA = os.path.join(os.path.dirname(TASK1), "Dataset_25", "Dataset_25")                        # Dataset_25/{Easy,Medium,Hard}/{images,masks}
 CV_MAPS = os.path.join(TASK1, "results_cv")                     # from: python ao_segment_2.py cv --data Dataset_25 --out results_cv
 ROC_RESULTS = os.path.join(TASK1, "roc_results")                # from: roc_curves.py (Methods 1-3)
 POOL = os.path.join(TASK1, "combined_pool")                     # from: combined_pool.py

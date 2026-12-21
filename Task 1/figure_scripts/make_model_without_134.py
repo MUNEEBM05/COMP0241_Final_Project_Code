@@ -5,7 +5,7 @@ Writes ao_rf_without_134.joblib here."""
 import os, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TASK1 = os.path.dirname(HERE)
-SRC = os.path.join(TASK1, "Dataset_25")
+SRC = os.path.join(os.path.dirname(TASK1), "Dataset_25", "Dataset_25")
 DST = os.path.join(HERE, "Dataset_25_without_134")
 if not os.path.isdir(DST):
     for split in ("Easy", "Medium", "Hard"):

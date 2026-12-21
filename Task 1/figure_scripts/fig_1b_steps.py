@@ -5,7 +5,7 @@ import ao_segment_2 as A
 CG = A   # the colour/geometry helpers live inside ao_segment_2.py
 from argparse import Namespace
 from PIL import Image, ImageDraw, ImageFont
-img_p = '../Dataset_25/Hard/images/000134.png'; gt_p = '../Dataset_25/Hard/masks/000134.png'
+img_p = '../../Dataset_25/Dataset_25/Hard/images/000134.png'; gt_p = '../../Dataset_25/Dataset_25/Hard/masks/000134.png'
 model = joblib.load('ao_rf_without_134.joblib')   # made by make_model_without_134.py
 img, F, v, _ = A.load('Hard', img_p, gt_p)
 h, w = img.shape[:2]

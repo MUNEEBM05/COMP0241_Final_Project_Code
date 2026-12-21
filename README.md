@@ -1,33 +1,64 @@
 # COMP0241 Final Project
 
-Group: Jamie, Sam and Muneeb.
+Group 8: Muneeb Musharaf, Jamie Atkinson and Samadrita (Sam) Basu.
+
+This repo has the code, data and results for our report on Helios, the rotating Sun hanging in UCL Marshgate.
+Each task has its own README with the commands to run and what they should print.
+
+| Task | What it does | README |
+|---|---|---|
+| 1 | Extracts the globe from a photo as a mask | [`Task 1/README.md`](Task%201/README.md) |
+| 2 | Finds the centre point, the swing and the height | [`task2/README.md`](task2/README.md) |
+| 3 | Measures how long one rotation takes | [`task3_rotation/README.md`](task3_rotation/README.md) |
+| 4 | Finds the size of Helios and the speed of its surface | [`task4/README.md`](task4/README.md) |
 
 ## Setup
 
 1. Clone this repo. The test set comes with it in `Dataset_25/Dataset_25/`
    (Easy, Medium and Hard, each with `images/` and `masks/`).
-2. Use your COMP0241 lab environment (it already has everything). If you do not have one, make it once:
-   `conda create -n comp0241 python=3.9`, then `conda activate comp0241` and `pip install -r requirements.txt`.
-   In VS Code, pick that environment in the bottom-right Python version button.
-   Run every script from the repo root, e.g. `python task3_rotation/manual_marking/manual_period.py synced_side feature1`.
-3. Download the videos and `outside_data/` from OneDrive and put them in
-   the repo as described in [Big data on OneDrive](#big-data-on-onedrive).
-   Everything else (photos, long-stereo pairs, calibration, our LiDAR) comes with the clone.
+2. Make the environment once, from the repo folder:
+
+   ```
+   conda create -n comp0241 python=3.9
+   conda activate comp0241
+   pip install -r requirements.txt
+   ```
+
+   If you already have the course's lab environment, activate it and run only the last line. It adds `open3d`,
+   which the LiDAR scripts in Tasks 2 and 4 need.
+3. Run every script from the repo root, for example `python task3_rotation/optical_flow/plot_3d.py`.
+   In VS Code, pick the `comp0241` environment in the bottom-right Python version button first.
+
+Start with the "Quick start" section of each task README, as those commands need no videos.
+
+## Which videos are needed
+
+The videos are too big for GitHub, so they are only on our OneDrive (see [Big data on OneDrive](#big-data-on-onedrive)).
+Only these scripts need them:
+
+| To run | Folder in `data/arducam/videos/` | Size |
+|---|---|---|
+| Task 2b tracking, and the main Task 3 scripts | `Synced_videos/NEW` | 2.2 GB |
+| `check_3e.py` (Task 3e) | `live_3e` as well | 4.5 GB |
+| The `solo_ground` option in Task 3 | `rotation_25min` | 2.1 GB |
 
 ## Layout
 
+- `Task 1/`, `task2/`, `task3_rotation/`, `task4/` the code and results of each task
+- `Helios_Segmentation/` Sam's code that makes the Helios masks used in Tasks 2 and 3. Its `Helios/` folder is the
+  same 160 photos as `data/arducam/photos/second_visit_800p/`, and `helios_masks/` holds the masks it predicted
+  (results, not ground truth).
+- `capture_methods/` the scripts we used to take photos and record videos with the Arducam
 - `Dataset_25/` the Task 1 test set from Moodle (do not edit)
-- `Helios_Segmentation/` Sam's Task 1 code. Its `Helios/` folder is the same
-  160 photos as `data/arducam/photos/second_visit_800p/`, and `helios_masks/`
-  holds the masks her method predicted (results, not ground truth).
-- `data/` all the Helios data OUR group captured (see below)
-- `outside_data/` data shared by OTHER groups on the Moodle forum or OneDrive (see below)
+- `data/` the Helios data we used (see below)
+- `outside_data/` data shared by other groups. Optional, as no script uses it (see below)
 - `outputs/` results made by the scripts (not uploaded to GitHub)
 
 ## Data
 
 Our own data sits in `data/`, split by the sensor that took it. Data from other
-groups sits in `outside_data/`, one folder per source, so the two never mix.
+groups sits in `outside_data/`, one folder per source. The exception is `data/lidar/`, where
+12 of the 16 scans are from other groups, because Tasks 2c and 4a use two of them.
 Code should build its paths from the repo folder (for example
 `data/arducam/videos/rotation_25min/`), so the same code works on every laptop.
 
@@ -45,9 +76,12 @@ data/
 │       │   └── OLD(OUDATED)/      the 30 Nov pair, original and cropped
 │       ├── ground_static_5min/
 │       ├── balcony_static_4min/
+│       ├── live_3e/               the live runs of Task 3e
 │       └── short_clips/
 ├── lidar/                         Livox Mid-70, on GitHub
-│   └── 6th_floor_balcony/
+│   ├── 6th_floor_balcony/         ours
+│   ├── t_2_c_lidar_raw_ys/        from Group 3, used in Task 2c
+│   └── t_4_a_lidar_raw_mw/        from Group 1, used in Task 4a
 └── stereo/
     └── long_stereo/               cameras 1.418 m apart, on GitHub
         ├── calibration/
@@ -101,14 +135,19 @@ Z = 2714 to 2716 mm, and 2810 mm by laser measured 2799 to 2804 mm (straight-lin
 distance). First-pass Sun result: bottom of the Sun about 21.6 m above the floor,
 against 21.19 m from the laser readings on the Moodle forum.
 
-### LiDAR (ours, on GitHub)
+### LiDAR (on GitHub)
 
 `lidar/6th_floor_balcony/`: four Livox Mid-70 scans of the Sun from the 6th-floor
 balcony, 10 Dec, taken by Jamie with two students from other groups (also posted on
 the Moodle forum). Files `lidar_6th_floor_balcony_1210_1.lvx` to `_4.lvx`, 3.6 to
 9.2 MB each. Open them in Livox Viewer 0.11 (Livox website, "Mid Downloads").
-Not analysed yet. A side view in 3D, so useful for 4a (is the radius the same in
-every direction).
+Not used in the report.
+
+`lidar/t_2_c_lidar_raw_ys/`: five ground-floor scans from Group 3 (Yousef Sammour).
+Task 2c uses `capture_20261209_122424.pcd` for the height.
+
+`lidar/t_4_a_lidar_raw_mw/`: seven scans from Group 1 (Mathilda Weston).
+Task 4a uses `lidar_floor6_02.las` for the diameter.
 
 ## Outside data (other groups, OneDrive only)
 
@@ -121,7 +160,7 @@ it, and whether it was worth it. Credit the group named here in the report.
 |---|---|---|---|---|
 | `stereo_abdullah_qureshi/` | Abdullah Qureshi's group (OneDrive "Cam Share") | Short-baseline stereo, see the table below | `numpy.load` for the npz, OpenCV for the videos | Testing stereo code, 3b check (side video) |
 | `lidar_group1/` | Group 1, Mathilda Weston (forum, 10 Dec) | 7 Livox Mid-70 scans: `lidar_floor6_01-02.las` (6th floor) and `lidar_floorG_01-05.las` (ground floor), 7.8 MB each | Python `laspy`, or CloudCompare | 2c height check, 4a sphere fit |
-| `lidar_yousef_sammour/` | Yousef Sammour (forum, 9 Dec) | 5 point clouds from the ground floor, `capture_20261209_*.pcd`, 1.6 to 1.9 MB each. Posted as ground truth for the height | Python `open3d`, or CloudCompare | 2c height check |
+| `lidar_yousef_sammour/` | Group 3, Yousef Sammour (forum, 9 Dec) | 5 point clouds from the ground floor, `capture_20261209_*.pcd`, 1.6 to 1.9 MB each. Posted as ground truth for the height | Python `open3d`, or CloudCompare | 2c height check |
 | `d455_group15/` | Group 15, Said Rustamzade (forum, 10 Dec) | `Side_View.db3` (5th-floor stairs) and `Corner_View.db3` (6th-floor stairs corner), 5 s D455 depth recordings, 66 and 71 MB | ROS 2 bag files (SQLite): `ros2 bag play`, or read the database in Python | Side-view depth (weak at this range) |
 | `d455_group6/` | Group 6, Jacky Cai (OneDrive, 7 Dec) | Colour and 16-bit depth stills with `intrinsics.json`: `session_20261203` (3 pairs from directly below) and `session_20261204` (21 pairs). Their 12.6 GB side video (`rec_00_colour.avi`) was left out on purpose | OpenCV `imread(..., cv2.IMREAD_UNCHANGED)` for depth | 2c and 4a checks |
 | `laser_group19/` | Group 19 (forum, 9 Dec) | `laser_height_readings.xlsx` | Excel or pandas | 2c second sensor |
@@ -148,7 +187,7 @@ short for a reliable height at 21 m, but fine for testing stereo code.
 The videos and `outside_data/` are too big for GitHub (it refuses any file
 over 100 MB, and some of ours are 2 GB). They are on OneDrive with exactly the same
 folder structure as here, in Muneeb's shared OneDrive folder "Computer Vision"
-(Jamie and Sam have access).
+(only our group has access).
 
 After cloning, these two folders do not exist yet. Git leaves out ignored folders,
 so there are no placeholder files in them. Make them by downloading from OneDrive:

@@ -2,9 +2,7 @@ from pathlib import Path
 import sys
 import cv2
 
-segmentation_dir = Path(
-    r"C:/Users/jamie/COMP0241_Final_Project_Code/Helios_Segmentation"
-)
+segmentation_dir = Path(__file__).resolve().parent.parent / "Helios_Segmentation"
 sys.path.insert(0, str(segmentation_dir))
 from seg_helios import method_combined
 

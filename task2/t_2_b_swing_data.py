@@ -103,7 +103,7 @@ def save_trace(trace, out_path, settings):
 
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_VID = HERE / "../../comp0241_data/vids_1202_processed/Video from bottom_100_500.mp4"
+DEFAULT_VID = HERE.parent / "data/arducam/videos/Synced_videos/NEW/synced_bottom_ground_floor_25min.mp4"
 # others:
 #   ../../comp0241_data/vids_1202_processed/Video from side_0_100.mp4
 #   ../../comp0241_data/vids_1202/Video from side.mp4
